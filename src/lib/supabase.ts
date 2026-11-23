@@ -1,11 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-const url: string =
-  import.meta.env.VITE_SUPABASE_URL ?? 'https://vxagataaejcqsrojdniw.supabase.co';
-const key: string =
-  import.meta.env.VITE_SUPABASE_KEY ??
-  'sb_publishable_uLw1ATn9KgqiUN4SkAU3rg_A6TPsMeL';
+if (!url || !key) {
+  throw new Error(
+    'Faltan VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY. ' +
+      'Copia .env.example a .env.local y rellena los valores.',
+  );
+}
 
 export const supabase = createClient(url, key, {
   auth: {
@@ -16,7 +19,7 @@ export const supabase = createClient(url, key, {
   },
 });
 
-export const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+export const redirectUrl = `${window.location.origin}${import.meta.env.BASE_URL}`;
 
 export function signInWithGoogle() {
   return supabase.auth.signInWithOAuth({

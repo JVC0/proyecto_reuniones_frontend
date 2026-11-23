@@ -12,7 +12,7 @@ export default function HomePage({ session }: HomePageProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header
-        className="flex h-14 items-center bg-primary px-4 text-white shadow"
+        className="flex h-14 items-center bg-primary px-4 text-white shadow-sm"
         style={{
           paddingTop: 'env(safe-area-inset-top)',
           height: 'calc(3.5rem + env(safe-area-inset-top))',

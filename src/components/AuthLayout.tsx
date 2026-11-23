@@ -22,8 +22,8 @@ export default function AuthLayout({
     <div className="flex min-h-dvh flex-col bg-background">
       {header}
       <main className="flex flex-1 items-center justify-center px-6 py-6">
-        <div className="w-full max-w-[420px] text-center">
-          <div className="mx-auto flex h-[84px] w-[84px] items-center justify-center rounded-full bg-primary text-white">
+        <div className="w-full max-w-105 text-center">
+          <div className="mx-auto flex size-21 items-center justify-center rounded-full bg-primary text-white">
             <Icon size={44} />
           </div>
           <h1 className="mt-5 text-[28px] font-bold text-dark">{title}</h1>

@@ -36,7 +36,7 @@ export default function Field({
           onChange={(e) => onChange(e.target.value)}
           placeholder=" "
           aria-invalid={!!error}
-          className={`peer block h-14 w-full rounded-[14px] border bg-background pl-12 pr-12 pt-4 text-base text-dark outline-none transition-colors ${error
+          className={`peer block h-14 w-full rounded-[14px] border bg-background pl-12 pr-12 pt-4 text-base text-dark outline-hidden transition-colors ${error
               ? 'border-red-700 focus:border-2 focus:border-red-700'
               : 'border-accent focus:border-2 focus:border-primary'
             }`}

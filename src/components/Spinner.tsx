@@ -7,7 +7,7 @@ export default function Spinner({ className = 'text-white' }: SpinnerProps) {
     <span
       role="status"
       aria-label="Loading"
-      className={`inline-block h-[22px] w-[22px] animate-spin rounded-full border-[2.5px] border-current border-t-transparent ${className}`}
+      className={`inline-block size-5.5 animate-spin rounded-full border-[2.5px] border-current border-t-transparent ${className}`}
     />
   );
 }

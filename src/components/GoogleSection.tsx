@@ -24,13 +24,13 @@ export default function GoogleSection({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className="mt-5 flex h-[52px] w-full items-center justify-center rounded-[14px] border-[1.5px] border-primary bg-background text-base font-semibold text-dark transition active:scale-[0.99] disabled:opacity-60"
+        className="mt-5 flex h-13 w-full items-center justify-center rounded-[14px] border-[1.5px] border-primary bg-background text-base font-semibold text-dark transition active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? (
           <Spinner className="text-primary" />
         ) : (
           <>
-            <span className="mr-3 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
+            <span className="mr-3 flex size-6.5 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
               G
             </span>
             {label}
