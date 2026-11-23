@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, type SubmitEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 import AuthLayout from '../components/AuthLayout';
 import Field from '../components/Field';
 import GoogleSection from '../components/GoogleSection';
@@ -39,7 +39,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
   const clear = (key: keyof RegisterErrors) =>
     setErrors((e) => ({ ...e, [key]: null }));
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const next: RegisterErrors = {
       name: name.trim() ? null : 'Enter your name',
@@ -105,7 +105,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           <span>Already have an account?</span>
           <Link
             to="/login"
-            className="ml-1 rounded px-2 py-2 font-bold text-primary active:bg-accent/40"
+            className="ml-1 rounded-sm px-2 py-2 font-bold text-primary active:bg-accent/40"
           >
             Log in
           </Link>
@@ -169,7 +169,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 flex h-[52px] w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
+          className="mt-2 flex h-13 w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
         >
           {loading ? <Spinner /> : 'Register'}
         </button>

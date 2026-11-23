@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { useToast } from './components/Toast';

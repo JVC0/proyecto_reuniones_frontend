@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, type SubmitEvent } from 'react';
+import { Link } from 'react-router';
 import AuthLayout from '../components/AuthLayout';
 import Field from '../components/Field';
 import GoogleSection from '../components/GoogleSection';
@@ -27,7 +27,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
   const clear = (key: keyof LoginErrors) =>
     setErrors((e) => ({ ...e, [key]: null }));
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const next: LoginErrors = {
       email: validateEmail(email),
@@ -43,7 +43,6 @@ export default function LoginPage({ notify }: LoginPageProps) {
         password,
       });
       if (error) notify(error.message);
-      // On success, App's auth listener updates `session` and redirects to `/`.
     } catch {
       notify('Something went wrong. Please try again.');
     } finally {
@@ -75,7 +74,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
           <span>Don&apos;t have an account?</span>
           <Link
             to="/register"
-            className="ml-1 rounded px-2 py-2 font-bold text-primary active:bg-accent/40"
+            className="ml-1 rounded-sm px-2 py-2 font-bold text-primary active:bg-accent/40"
           >
             Register
           </Link>
@@ -113,7 +112,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 flex h-[52px] w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
+          className="mt-2 flex h-13 w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
         >
           {loading ? <Spinner /> : 'Log in'}
         </button>
