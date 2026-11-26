@@ -81,3 +81,57 @@ export const LogoutIcon = make(
   </>,
 );
 export const BackIcon = make(<path d="m15 18-6-6 6-6" />);
+export const PlusIcon = make(<path d="M12 5v14M5 12h14" />);
+export const CloseIcon = make(<path d="M18 6 6 18M6 6l12 12" />);
+export const RefreshIcon = make(
+  <>
+    <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+    <path d="M21 3v6h-6" />
+  </>,
+);
+export const MicIcon = make(
+  <>
+    <rect x="9" y="2" width="6" height="12" rx="3" />
+    <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
+  </>,
+);
+export const StopIcon = make(<rect x="6" y="6" width="12" height="12" rx="2" />);
+export const UploadIcon = make(
+  <>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m17 8-5-5-5 5M12 3v12" />
+  </>,
+);
+export const ArrowDownIcon = make(<path d="M12 5v14M5 12l7 7 7-7" />);
+export const TextIcon = make(<path d="M4 7V4h16v3M9 20h6M12 4v16" />);
+export const ClockIcon = make(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </>,
+);
+export const PencilIcon = make(
+  <>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </>,
+);
+export const CheckIcon = make(<path d="M20 6 9 17l-5-5" />);
+export const PlayIcon = make(
+  <path
+    d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"
+    fill="currentColor"
+  />,
+);
+export const PauseIcon = make(
+  <>
+    <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" />
+    <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" />
+  </>,
+);
+export const CameraIcon = make(
+  <>
+    <path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5Z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </>,
+);

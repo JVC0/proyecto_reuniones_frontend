@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
+import { takeAuthErrorFromUrl } from './lib/google';
 import { useToast } from './components/Toast';
 import Spinner from './components/Spinner';
 import LoginPage from './screens/LoginPage';
@@ -11,6 +12,11 @@ import HomePage from './screens/HomePage';
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [toast, notify] = useToast();
+
+  useEffect(() => {
+    const message = takeAuthErrorFromUrl();
+    if (message) notify(message);
+  }, [notify]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -35,7 +41,7 @@ export default function App() {
           path="/"
           element={
             session ? (
-              <HomePage session={session} />
+              <HomePage session={session} notify={notify} />
             ) : (
               <Navigate to="/login" replace />
             )
@@ -44,23 +50,11 @@ export default function App() {
 
         <Route
           path="/login"
-          element={
-            !session ? (
-              <LoginPage notify={notify} />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
+          element={!session ? <LoginPage notify={notify} /> : <Navigate to="/" replace />}
         />
         <Route
           path="/register"
-          element={
-            !session ? (
-              <RegisterPage notify={notify} />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
+          element={!session ? <RegisterPage notify={notify} /> : <Navigate to="/" replace />}
         />
 
         <Route path="*" element={<Navigate to={session ? '/' : '/login'} replace />} />

@@ -1,0 +1,78 @@
+import type { Turn } from './speakers';
+
+export interface Segment {
+  start: number;
+  end: number;
+  text: string;
+  speaker: string;
+}
+
+export interface TurnTime {
+  start: number;
+  end: number;
+}
+
+export function parseSegments(transcripcion: unknown): Segment[] {
+  const raw = (transcripcion as { segments?: unknown } | null)?.segments;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((s): s is Segment => !!s && typeof s.start === 'number' && typeof s.end === 'number')
+    .map((s) => ({
+      start: s.start,
+      end: s.end,
+      text: typeof s.text === 'string' ? s.text : '',
+      speaker: String(s.speaker ?? ''),
+    }))
+    .sort((a, b) => a.start - b.start);
+}
+
+function groupBySpeaker(segments: Segment[]): Segment[][] {
+  const groups: Segment[][] = [];
+  for (const s of segments) {
+    const last = groups[groups.length - 1];
+    if (last && last[0].speaker === s.speaker) last.push(s);
+    else groups.push([s]);
+  }
+  return groups;
+}
+
+const span = (group: Segment[]): TurnTime => ({
+  start: group[0].start,
+  end: group[group.length - 1].end,
+});
+
+const normalize = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+
+export function matchTurnTimes(turns: Turn[], segments: Segment[]): (TurnTime | null)[] {
+  if (segments.length === 0) return turns.map(() => null);
+  if (segments.length === turns.length) return segments.map((s) => span([s]));
+  const groups = groupBySpeaker(segments);
+  if (groups.length === turns.length) return groups.map(span);
+
+  let next = 0;
+  return turns.map((turn) => {
+    const body = normalize(turn.text);
+    const taken: Segment[] = [];
+    while (next < segments.length) {
+      const piece = normalize(segments[next].text);
+      if (taken.length > 0 && piece && !body.includes(piece)) break;
+      if (taken.length === 0 && piece && !body.includes(piece)) {
+        return null;
+      }
+      taken.push(segments[next++]);
+    }
+    return taken.length ? span(taken) : null;
+  });
+}
+
+export function activeTurnAt(times: (TurnTime | null)[], time: number): number {
+  let active = -1;
+  times.forEach((t, i) => {
+    if (t && t.start <= time + 0.05) active = i;
+  });
+  return active;
+}

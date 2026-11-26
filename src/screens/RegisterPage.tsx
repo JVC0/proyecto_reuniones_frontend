@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router';
 import AuthLayout from '../components/AuthLayout';
 import Field from '../components/Field';
 import GoogleSection from '../components/GoogleSection';
-import Spinner from '../components/Spinner';
+import SubmitButton from '../components/SubmitButton';
+import AvatarPicker from '../components/AvatarPicker';
 import {
   BackIcon,
   LockIcon,
@@ -12,15 +13,16 @@ import {
   UserIcon,
   UserPlusIcon,
 } from '../components/Icons';
-import { redirectUrl, signInWithGoogle, supabase } from '../lib/supabase';
+import { redirectUrl, supabase } from '../lib/supabase';
 import { validateEmail, validatePassword } from '../lib/validators';
+import { savePendingAvatar, uploadAvatar, validateUsername } from '../lib/profile';
 
 interface RegisterPageProps {
   notify: (text: string) => void;
 }
 
 interface RegisterErrors {
-  name?: string | null;
+  username?: string | null;
   email?: string | null;
   password?: string | null;
   confirm?: string | null;
@@ -28,21 +30,20 @@ interface RegisterErrors {
 
 export default function RegisterPage({ notify }: RegisterPageProps) {
   const navigate = useNavigate();
-  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [avatar, setAvatar] = useState<File | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
 
-  const clear = (key: keyof RegisterErrors) =>
-    setErrors((e) => ({ ...e, [key]: null }));
+  const clear = (key: keyof RegisterErrors) => setErrors((e) => ({ ...e, [key]: null }));
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const next: RegisterErrors = {
-      name: name.trim() ? null : 'Enter your name',
+      username: validateUsername(username),
       email: validateEmail(email),
       password: validatePassword(password, 'Enter a password'),
       confirm: confirm !== password ? 'Passwords do not match' : null,
@@ -55,11 +56,25 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { name: name.trim() }, emailRedirectTo: redirectUrl },
+        options: {
+          data: { username: username.trim() },
+          emailRedirectTo: redirectUrl,
+        },
       });
       if (error) {
-        notify(error.message);
+        notify(
+          /database error/i.test(error.message)
+            ? 'That username is already taken. Try a different one.'
+            : error.message,
+        );
+      } else if (data.session && data.user) {
+        if (avatar) {
+          await uploadAvatar(data.user.id, avatar).catch(() =>
+            notify('Account created, but the profile picture could not be uploaded.'),
+          );
+        }
       } else if (!data.session) {
+        if (avatar) await savePendingAvatar(email.trim(), avatar);
         notify('Account created! Check your email to confirm it.');
         navigate('/login');
       }
@@ -67,20 +82,6 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       notify('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleGoogle() {
-    setGoogleLoading(true);
-    try {
-      const { error } = await signInWithGoogle();
-      if (error) {
-        notify(error.message);
-        setGoogleLoading(false);
-      }
-    } catch {
-      notify('Google sign-in failed. Please try again.');
-      setGoogleLoading(false);
     }
   }
 
@@ -113,18 +114,20 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <AvatarPicker file={avatar} onChange={setAvatar} disabled={loading} />
         <Field
-          label="Name"
+          label="Username"
           icon={UserIcon}
-          autoComplete="name"
-          autoCapitalize="words"
+          autoComplete="username"
+          autoCapitalize="none"
           enterKeyHint="next"
-          value={name}
+          maxLength={30}
+          value={username}
           onChange={(v) => {
-            setName(v);
-            clear('name');
+            setUsername(v);
+            clear('username');
           }}
-          error={errors.name ?? undefined}
+          error={errors.username ?? undefined}
         />
         <Field
           label="Email"
@@ -166,20 +169,11 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           }}
           error={errors.confirm ?? undefined}
         />
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 flex h-13 w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
-        >
-          {loading ? <Spinner /> : 'Register'}
-        </button>
+        <SubmitButton loading={loading} className="mt-2">
+          Register
+        </SubmitButton>
       </form>
-      <GoogleSection
-        label="Sign up with Google"
-        loading={googleLoading}
-        disabled={loading || googleLoading}
-        onClick={handleGoogle}
-      />
+      <GoogleSection label="Sign up with Google" notify={notify} disabled={loading} />
     </AuthLayout>
   );
 }

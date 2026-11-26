@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 export function useToast(): [ReactNode, (text: string) => void] {
   const [message, setMessage] = useState<string | null>(null);
+
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const show = useCallback((text: string) => {
@@ -11,7 +12,6 @@ export function useToast(): [ReactNode, (text: string) => void] {
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
-
   const toast = message ? (
     <div
       role="alert"
