@@ -25,3 +25,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# AI agent config: always tracked (shared with the repo)
+!.agents/
+!.claude/
+!CLAUDE.md
+# ...except personal Claude Code settings
+.claude/settings.local.json

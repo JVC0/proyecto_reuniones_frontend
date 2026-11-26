@@ -28,6 +28,7 @@ export default function AuthLayout({
           </div>
           <h1 className="mt-5 text-[28px] font-bold text-dark">{title}</h1>
           <p className="mt-1.5 text-[15px] text-primary">{subtitle}</p>
+
           <div className="mt-7 rounded-3xl bg-light p-6 text-left shadow-[0_8px_20px_rgba(79,65,16,0.15)]">
             {children}
           </div>

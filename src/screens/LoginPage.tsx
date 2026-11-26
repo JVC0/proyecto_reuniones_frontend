@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import AuthLayout from '../components/AuthLayout';
 import Field from '../components/Field';
 import GoogleSection from '../components/GoogleSection';
-import Spinner from '../components/Spinner';
+import SubmitButton from '../components/SubmitButton';
 import { LockIcon, MailIcon } from '../components/Icons';
-import { signInWithGoogle, supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { validateEmail, validatePassword } from '../lib/validators';
 
 interface LoginPageProps {
@@ -22,10 +22,8 @@ export default function LoginPage({ notify }: LoginPageProps) {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<LoginErrors>({});
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
 
-  const clear = (key: keyof LoginErrors) =>
-    setErrors((e) => ({ ...e, [key]: null }));
+  const clear = (key: keyof LoginErrors) => setErrors((e) => ({ ...e, [key]: null }));
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,20 +45,6 @@ export default function LoginPage({ notify }: LoginPageProps) {
       notify('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleGoogle() {
-    setGoogleLoading(true);
-    try {
-      const { error } = await signInWithGoogle();
-      if (error) {
-        notify(error.message);
-        setGoogleLoading(false);
-      }
-    } catch {
-      notify('Google sign-in failed. Please try again.');
-      setGoogleLoading(false);
     }
   }
 
@@ -109,20 +93,11 @@ export default function LoginPage({ notify }: LoginPageProps) {
           }}
           error={errors.password ?? undefined}
         />
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 flex h-13 w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-primary/60"
-        >
-          {loading ? <Spinner /> : 'Log in'}
-        </button>
+        <SubmitButton loading={loading} className="mt-2">
+          Log in
+        </SubmitButton>
       </form>
-      <GoogleSection
-        label="Continue with Google"
-        loading={googleLoading}
-        disabled={loading || googleLoading}
-        onClick={handleGoogle}
-      />
+      <GoogleSection label="Continue with Google" notify={notify} disabled={loading} />
     </AuthLayout>
   );
 }
