@@ -1,13 +1,13 @@
+import { Link } from 'react-router';
 import { ClockIcon } from './Icons';
 import { meetingTitle, type Meeting } from '../lib/meetings';
 import { formatDate } from '../lib/format';
 
 interface MeetingCardProps {
   meeting: Meeting;
-  onOpen: (meeting: Meeting) => void;
 }
 
-export default function MeetingCard({ meeting, onOpen }: MeetingCardProps) {
+export default function MeetingCard({ meeting }: MeetingCardProps) {
   return (
     <article className="flex flex-col rounded-3xl bg-light p-5 shadow-[0_8px_20px_rgba(79,65,16,0.12)]">
       <h3 className="line-clamp-2 wrap-break-word text-lg font-bold text-dark">
@@ -27,13 +27,13 @@ export default function MeetingCard({ meeting, onOpen }: MeetingCardProps) {
       {!meeting.texto_bruto && (
         <p className="mt-1 text-xs italic text-primary">Transcription pending…</p>
       )}
-      <button
-        type="button"
-        onClick={() => onOpen(meeting)}
-        className="mt-4 h-11 rounded-[14px] border-[1.5px] border-primary bg-background text-sm font-semibold text-dark transition active:scale-[0.99]"
+      <Link
+        to={`/reuniones/${meeting.id}`}
+        state={{ meeting }}
+        className="mt-4 flex h-11 items-center justify-center rounded-[14px] border-[1.5px] border-primary bg-background text-sm font-semibold text-dark transition active:scale-[0.99]"
       >
         View more details
-      </button>
+      </Link>
     </article>
   );
 }

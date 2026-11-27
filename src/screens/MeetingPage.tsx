@@ -1,0 +1,233 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+import type { Session } from '@supabase/supabase-js';
+import { BackIcon, ClockIcon, FileTextIcon, LockIcon, SparkleIcon } from '../components/Icons';
+import Spinner from '../components/Spinner';
+import EditableText from '../components/EditableText';
+import MeetingDetail from '../components/MeetingDetail';
+import MeetingChat from '../components/MeetingChat';
+import SegmentedControl from '../components/SegmentedControl';
+import PanelHeader from '../components/PanelHeader';
+import { formatDate } from '../lib/format';
+import {
+  canEdit,
+  fetchMeeting,
+  meetingTitle,
+  updateMeeting,
+  type Meeting,
+  type MeetingPatch,
+} from '../lib/meetings';
+
+interface MeetingPageProps {
+  session: Session;
+  notify: (text: string) => void;
+}
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'missing' }
+  | { status: 'ready'; meeting: Meeting };
+
+type Tab = 'detalle' | 'chat';
+
+const ROLE_LABEL = { owner: 'Propietario', editor: 'Editor', viewer: 'Solo lectura' };
+
+export default function MeetingPage({ session, notify }: MeetingPageProps) {
+  const { id } = useParams();
+  const meetingId = Number(id);
+  const userId = session.user.id;
+  const preview = (useLocation().state as { meeting?: Meeting } | null)?.meeting;
+
+  const validId = Number.isInteger(meetingId);
+  const [loaded, setState] = useState<LoadState>(
+    preview?.id === meetingId ? { status: 'ready', meeting: preview } : { status: 'loading' },
+  );
+  const state: LoadState = validId ? loaded : { status: 'missing' };
+  const [tab, setTab] = useState<Tab>('detalle');
+
+  useEffect(() => {
+    if (!validId) return;
+    let active = true;
+    fetchMeeting(meetingId, userId).then(
+      (meeting) => active && setState(meeting ? { status: 'ready', meeting } : { status: 'missing' }),
+      (err: Error) => active && setState({ status: 'error', message: err.message }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [validId, meetingId, userId]);
+
+  const save = async (meeting: Meeting, patch: MeetingPatch) => {
+    const updated = await updateMeeting(meeting, patch);
+    setState({ status: 'ready', meeting: updated });
+    notify('Cambios guardados');
+  };
+
+  const meeting = state.status === 'ready' ? state.meeting : null;
+  const hasTranscript = !!meeting?.texto_bruto?.trim();
+  const activeTab: Tab = hasTranscript ? tab : 'detalle';
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+
+      {state.status === 'loading' && (
+        <div className="flex flex-1 items-center justify-center">
+          <Spinner className="text-primary" />
+        </div>
+      )}
+
+      {(state.status === 'error' || state.status === 'missing') && (
+        <div className="mx-auto mt-12 w-full max-w-md px-4">
+          <div className="rounded-2xl border border-accent/60 bg-surface p-8 text-center shadow-sm">
+            <p className="font-semibold text-dark">
+              {state.status === 'missing'
+                ? 'Esta reunión no existe o no tienes acceso.'
+                : 'No se pudo cargar la reunión.'}
+            </p>
+            {state.status === 'error' && (
+              <p className="mt-1 text-sm text-red-700">{state.message}</p>
+            )}
+            <Link
+              to="/"
+              className="mt-5 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary transition hover:opacity-90"
+            >
+              Volver a reuniones
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {meeting && (
+        <>
+          <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pb-2 pt-4 sm:px-6 lg:pt-6">
+            <Link
+              to="/"
+              className="-ml-2 mb-1 inline-flex h-8 items-center gap-1 rounded-lg pl-1 pr-2.5 text-sm font-medium text-primary transition hover:bg-light hover:text-dark"
+            >
+              <BackIcon size={16} />
+              Mis reuniones
+            </Link>
+            <h1 className="text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
+              {canEdit(meeting) ? (
+                <EditableText
+                  value={meeting.titulo?.trim() ?? ''}
+                  label="title"
+                  validate={(v) => (v ? null : 'El título no puede estar vacío.')}
+                  onSave={(titulo) => save(meeting, { titulo })}
+                >
+                  {meetingTitle(meeting)}
+                </EditableText>
+              ) : (
+                <span className="block truncate">{meetingTitle(meeting)}</span>
+              )}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-primary">
+              <span className="flex items-center gap-1.5">
+                <ClockIcon size={16} />
+                <time dateTime={meeting.created_at}>{formatDate(meeting.created_at)}</time>
+              </span>
+              <Badge>{ROLE_LABEL[meeting.role]}</Badge>
+              {meeting.texto_bruto ? (
+                <Badge tone="ok">Transcrita</Badge>
+              ) : (
+                <Badge tone="pending">Transcripción pendiente</Badge>
+              )}
+            </div>
+          </div>
+
+          <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-3 pb-3 pt-2 sm:px-6 sm:pb-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-5">
+            <div className="shrink-0 lg:hidden">
+              <SegmentedControl
+                label="Sección"
+                value={activeTab}
+                onChange={setTab}
+                options={[
+                  { value: 'detalle', label: 'Detalle' },
+                  {
+                    value: 'chat',
+                    label: 'Asistente',
+                    disabled: !hasTranscript,
+                    title: hasTranscript ? undefined : 'Disponible cuando la reunión esté transcrita',
+                  },
+                ]}
+              />
+            </div>
+
+            <Panel
+              hidden={activeTab !== 'detalle'}
+              label="Detalle de la reunión"
+              icon={<FileTextIcon size={18} />}
+              title="Detalle"
+              subtitle="Audio, hablantes y transcripción"
+            >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+                <MeetingDetail meeting={meeting} onSave={(patch) => save(meeting, patch)} />
+              </div>
+            </Panel>
+
+            <section
+              aria-label="Asistente"
+              className={`${activeTab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+            >
+              {hasTranscript ? (
+                <MeetingChat meetingId={meeting.id} />
+              ) : (
+                <>
+                  <PanelHeader
+                    icon={<SparkleIcon size={18} />}
+                    title="Asistente de la reunión"
+                    subtitle="Respuestas basadas en la transcripción"
+                  />
+                  <div className="m-auto flex max-w-xs flex-col items-center px-6 py-10 text-center">
+                    <span className="flex size-12 items-center justify-center rounded-2xl bg-light text-primary">
+                      <LockIcon size={22} />
+                    </span>
+                    <p className="mt-4 font-semibold text-dark">Asistente no disponible</p>
+                    <p className="mt-1 text-sm text-primary">
+                      Podrás hacer preguntas cuando la reunión tenga una transcripción.
+                    </p>
+                  </div>
+                </>
+              )}
+            </section>
+          </main>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'ok' | 'pending' }) {
+  const styles = {
+    neutral: 'border-accent bg-light text-dark',
+    ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    pending: 'border-accent bg-background text-primary italic',
+  };
+  return (
+    <span className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${styles[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+interface PanelProps {
+  hidden: boolean;
+  label: string;
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}
+
+function Panel({ hidden, label, icon, title, subtitle, children }: PanelProps) {
+  return (
+    <section
+      aria-label={label}
+      className={`${hidden ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+    >
+      <PanelHeader icon={icon} title={title} subtitle={subtitle} />
+      {children}
+    </section>
+  );
+}

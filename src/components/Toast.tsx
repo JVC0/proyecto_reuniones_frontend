@@ -15,7 +15,7 @@ export function useToast(): [ReactNode, (text: string) => void] {
   const toast = message ? (
     <div
       role="alert"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-lg bg-dark px-4 py-3.5 text-sm text-white shadow-lg"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-lg bg-chrome px-4 py-3.5 text-sm text-on-chrome shadow-lg"
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
       {message}

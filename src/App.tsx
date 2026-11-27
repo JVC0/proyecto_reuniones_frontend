@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
+import AppShell from './components/AppShell';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { takeAuthErrorFromUrl } from './lib/google';
@@ -8,6 +9,7 @@ import Spinner from './components/Spinner';
 import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
 import HomePage from './screens/HomePage';
+import MeetingPage from './screens/MeetingPage';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -38,15 +40,20 @@ export default function App() {
     <>
       <Routes>
         <Route
-          path="/"
           element={
             session ? (
-              <HomePage session={session} notify={notify} />
+              <AppShell session={session} notify={notify} />
             ) : (
               <Navigate to="/login" replace />
             )
           }
-        />
+        >
+          <Route path="/" element={session && <HomePage session={session} notify={notify} />} />
+          <Route
+            path="/reuniones/:id"
+            element={session && <MeetingPage session={session} notify={notify} />}
+          />
+        </Route>
 
         <Route
           path="/login"

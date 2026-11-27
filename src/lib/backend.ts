@@ -21,3 +21,33 @@ export async function processMeeting(meetingId: number): Promise<unknown> {
   console.log('Procesamiento terminado:', data);
   return data;
 }
+
+export interface MeetingAnswer {
+  id: number;
+  pregunta: string;
+  respuesta: string;
+}
+
+export async function askMeeting(meetingId: number, pregunta: string): Promise<MeetingAnswer> {
+  if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
+
+  const apiBase = API_URL.replace(/\/+$/, '');
+  const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/preguntar`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': API_KEY,
+      'ngrok-skip-browser-warning': '1',
+    },
+    body: JSON.stringify({ pregunta }),
+  });
+
+  const data = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    const detail = data?.detail;
+    throw new Error(
+      typeof detail === 'string' ? detail : 'No se pudo consultar la reunión',
+    );
+  }
+  return data as MeetingAnswer;
+}

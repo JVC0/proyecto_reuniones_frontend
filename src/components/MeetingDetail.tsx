@@ -5,7 +5,6 @@ import MarkdownText from './MarkdownText';
 import EditableText from './EditableText';
 import AudioPlayer, { type AudioPlayerHandle } from './AudioPlayer';
 import { canEdit, getAudioUrl, type Meeting, type MeetingPatch } from '../lib/meetings';
-import { formatDate } from '../lib/format';
 import {
   listSpeakers,
   parseTranscript,
@@ -65,13 +64,8 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-primary">
-        <time dateTime={meeting.created_at}>{formatDate(meeting.created_at)}</time>
-        {!editable && <span> · Read only ({meeting.role})</span>}
-      </p>
-
       {audioPath && (
-        <section aria-label="Audio" className="sticky -top-5 z-10 -mx-5 bg-light px-5 py-2">
+        <section aria-label="Audio" className="sticky -top-5 z-10 -mx-5 border-b border-accent/40 bg-surface px-5 py-2">
           {current?.url ? (
             <AudioPlayer
               key={current.url}

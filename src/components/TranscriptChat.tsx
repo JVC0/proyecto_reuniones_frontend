@@ -386,10 +386,10 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
           type="button"
           onClick={save}
           disabled={saving}
-          className="flex h-9 min-w-24 items-center justify-center gap-1 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-sm disabled:opacity-60"
+          className="flex h-9 min-w-24 items-center justify-center gap-1 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary shadow-sm disabled:opacity-60"
         >
           {saving ? (
-            <Spinner className="size-4 text-white" />
+            <Spinner className="size-4 text-on-primary" />
           ) : (
             <>
               <CheckIcon size={16} />
