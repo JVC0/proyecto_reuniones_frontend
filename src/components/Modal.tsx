@@ -29,7 +29,7 @@ export default function Modal({ title, onClose, children, size = 'md' }: ModalPr
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-dark/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div

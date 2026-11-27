@@ -103,9 +103,9 @@ export default function EditableText({
           aria-label="Save"
           onClick={save}
           disabled={saving}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white disabled:opacity-60"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary disabled:opacity-60"
         >
-          {saving ? <Spinner className="size-4 text-white" /> : <CheckIcon size={18} />}
+          {saving ? <Spinner className="size-4 text-on-primary" /> : <CheckIcon size={18} />}
         </button>
         <button
           type="button"

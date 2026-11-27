@@ -106,8 +106,8 @@ export default function AudioRecorder({
         type="button"
         onClick={recording ? stop : start}
         aria-label={recording ? 'Stop recording' : 'Start recording'}
-        className={`flex size-18 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 ${
-          recording ? 'animate-pulse bg-red-700' : 'bg-primary'
+        className={`flex size-18 items-center justify-center rounded-full shadow-md transition active:scale-95 ${
+          recording ? 'animate-pulse bg-red-700 text-white' : 'bg-primary text-on-primary'
         }`}
       >
         {recording ? <StopIcon size={30} /> : <MicIcon size={30} />}

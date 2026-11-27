@@ -94,7 +94,7 @@ export default function AudioPlayer({ src, className = '', ref, onProgress }: Au
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Pause' : 'Play'}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-sm transition active:scale-95"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary shadow-sm transition active:scale-95"
       >
         {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} className="translate-x-px" />}
       </button>

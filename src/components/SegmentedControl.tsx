@@ -1,7 +1,7 @@
 interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; disabled?: boolean; title?: string }[];
   disabled?: boolean;
   label: string;
 }
@@ -27,10 +27,11 @@ export default function SegmentedControl<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
-            disabled={disabled}
+            disabled={disabled || opt.disabled}
+            title={opt.title}
             onClick={() => onChange(opt.value)}
             className={`h-10 flex-1 rounded-[10px] text-sm font-semibold transition disabled:opacity-60 ${
-              active ? 'bg-primary text-white shadow-sm' : 'text-dark active:bg-accent/40'
+              active ? 'bg-primary text-on-primary shadow-sm' : 'text-dark active:bg-accent/40'
             }`}
           >
             {opt.label}

@@ -46,7 +46,7 @@ export default function GoogleSection({
           <Spinner className="text-primary" />
         ) : (
           <>
-            <span className="mr-3 flex size-6.5 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
+            <span className="mr-3 flex size-6.5 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-on-primary">
               G
             </span>
             {label}

@@ -32,7 +32,7 @@ export default function AvatarPicker({ currentUrl, file, onChange, disabled }: A
         aria-label="Choose profile picture"
       >
         <Avatar url={preview ?? currentUrl} size={88} />
-        <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full bg-primary text-white shadow-md ring-2 ring-light">
+        <span className="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full bg-primary text-on-primary shadow-md ring-2 ring-light">
           <CameraIcon size={16} />
         </span>
 

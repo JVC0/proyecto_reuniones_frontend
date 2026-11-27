@@ -44,6 +44,18 @@ export async function fetchMeetings(userId: string): Promise<Meeting[]> {
   return ((data ?? []) as unknown as DocRow[]).map((row) => toMeeting(row, userId));
 }
 
+export async function fetchMeeting(id: number, userId: string): Promise<Meeting | null> {
+  const { data, error } = await supabase
+    .from(MEETINGS_TABLE)
+    .select(`${DOC_COLUMNS}, doc_members(role)`)
+    .eq('id', id)
+    .eq('doc_members.user_id', userId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data ? toMeeting(data as unknown as DocRow, userId) : null;
+}
+
 export type MeetingPatch = Partial<Pick<Meeting, 'titulo' | 'texto_bruto' | 'texto_resumido'>>;
 
 export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Promise<Meeting> {

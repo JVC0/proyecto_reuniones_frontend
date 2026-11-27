@@ -115,7 +115,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
         className="flex flex-col gap-3 rounded-[14px] border border-accent bg-background p-4"
       >
         <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-on-primary">
             G
           </span>
           <div className="min-w-0 flex-1">

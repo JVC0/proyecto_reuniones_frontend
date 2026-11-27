@@ -2,7 +2,7 @@ interface SpinnerProps {
   className?: string;
 }
 
-export default function Spinner({ className = 'text-white' }: SpinnerProps) {
+export default function Spinner({ className = 'text-on-primary' }: SpinnerProps) {
   return (
     <span
       role="status"
