@@ -26,9 +26,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# AI agent config: always tracked (shared with the repo)
-!.agents/
-!.claude/
-!CLAUDE.md
-# ...except personal Claude Code settings
-.claude/settings.local.json
+# AI agent config, skills and agents: kept local, never committed
+.agents/
+.claude/
+skills-lock.json
