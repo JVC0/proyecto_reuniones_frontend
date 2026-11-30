@@ -1,7 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
-import { BackIcon, ClockIcon, FileTextIcon, LockIcon, SparkleIcon } from '../components/Icons';
+import {
+  BackIcon,
+  ClockIcon,
+  FileTextIcon,
+  FolderIcon,
+  LockIcon,
+  ShareIcon,
+  SparkleIcon,
+} from '../components/Icons';
+import Modal from '../components/Modal';
+import ShareMeetingDialog from '../components/ShareMeetingDialog';
 import Spinner from '../components/Spinner';
 import EditableText from '../components/EditableText';
 import MeetingDetail from '../components/MeetingDetail';
@@ -17,6 +27,8 @@ import {
   type Meeting,
   type MeetingPatch,
 } from '../lib/meetings';
+import { ROLE_LABEL } from '../lib/workspaces';
+import { useWorkspaces } from '../lib/workspacesContext';
 
 interface MeetingPageProps {
   session: Session;
@@ -31,8 +43,6 @@ type LoadState =
 
 type Tab = 'detalle' | 'chat';
 
-const ROLE_LABEL = { owner: 'Propietario', editor: 'Editor', viewer: 'Solo lectura' };
-
 export default function MeetingPage({ session, notify }: MeetingPageProps) {
   const { id } = useParams();
   const meetingId = Number(id);
@@ -45,12 +55,16 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
   );
   const state: LoadState = validId ? loaded : { status: 'missing' };
   const [tab, setTab] = useState<Tab>('detalle');
+  const [shareOpen, setShareOpen] = useState(false);
+  const closeShare = useCallback(() => setShareOpen(false), []);
+  const { byId } = useWorkspaces();
 
   useEffect(() => {
     if (!validId) return;
     let active = true;
     fetchMeeting(meetingId, userId).then(
-      (meeting) => active && setState(meeting ? { status: 'ready', meeting } : { status: 'missing' }),
+      (meeting) =>
+        active && setState(meeting ? { status: 'ready', meeting } : { status: 'missing' }),
       (err: Error) => active && setState({ status: 'error', message: err.message }),
     );
     return () => {
@@ -67,10 +81,10 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
   const meeting = state.status === 'ready' ? state.meeting : null;
   const hasTranscript = !!meeting?.texto_bruto?.trim();
   const activeTab: Tab = hasTranscript ? tab : 'detalle';
+  const workspace = byId(meeting?.workspace_id);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-
       {state.status === 'loading' && (
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-primary" />
@@ -108,26 +122,49 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               <BackIcon size={16} />
               Mis reuniones
             </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
-              {canEdit(meeting) ? (
-                <EditableText
-                  value={meeting.titulo?.trim() ?? ''}
-                  label="title"
-                  validate={(v) => (v ? null : 'El título no puede estar vacío.')}
-                  onSave={(titulo) => save(meeting, { titulo })}
-                >
-                  {meetingTitle(meeting)}
-                </EditableText>
-              ) : (
-                <span className="block truncate">{meetingTitle(meeting)}</span>
-              )}
-            </h1>
+            <div className="flex items-start gap-2">
+              <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
+                {canEdit(meeting) ? (
+                  <EditableText
+                    value={meeting.titulo?.trim() ?? ''}
+                    label="title"
+                    validate={(v) => (v ? null : 'El título no puede estar vacío.')}
+                    onSave={(titulo) => save(meeting, { titulo })}
+                  >
+                    {meetingTitle(meeting)}
+                  </EditableText>
+                ) : (
+                  <span className="block truncate">{meetingTitle(meeting)}</span>
+                )}
+              </h1>
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-semibold text-on-primary shadow-sm transition hover:opacity-90 active:scale-[0.98]"
+              >
+                <ShareIcon size={17} />
+                <span className="hidden sm:inline">Compartir</span>
+              </button>
+            </div>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-primary">
               <span className="flex items-center gap-1.5">
                 <ClockIcon size={16} />
                 <time dateTime={meeting.created_at}>{formatDate(meeting.created_at)}</time>
               </span>
               <Badge>{ROLE_LABEL[meeting.role]}</Badge>
+              {meeting.workspace_id ? (
+                <button type="button" onClick={() => setShareOpen(true)} className="max-w-full">
+                  <Badge>
+                    <FolderIcon size={13} />
+                    <span className="ml-1 truncate">{workspace?.name ?? 'Compartida'}</span>
+                  </Badge>
+                </button>
+              ) : (
+                <Badge>
+                  <LockIcon size={13} />
+                  <span className="ml-1">Privada</span>
+                </Badge>
+              )}
               {meeting.texto_bruto ? (
                 <Badge tone="ok">Transcrita</Badge>
               ) : (
@@ -148,7 +185,9 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                     value: 'chat',
                     label: 'Asistente',
                     disabled: !hasTranscript,
-                    title: hasTranscript ? undefined : 'Disponible cuando la reunión esté transcrita',
+                    title: hasTranscript
+                      ? undefined
+                      : 'Disponible cuando la reunión esté transcrita',
                   },
                 ]}
               />
@@ -194,18 +233,39 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
           </main>
         </>
       )}
+
+      {shareOpen && meeting && (
+        <Modal title="Compartir reunión" onClose={closeShare}>
+          <ShareMeetingDialog
+            meeting={meeting}
+            userId={userId}
+            notify={notify}
+            onWorkspaceChange={(workspace_id) =>
+              setState({ status: 'ready', meeting: { ...meeting, workspace_id } })
+            }
+          />
+        </Modal>
+      )}
     </div>
   );
 }
 
-function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'ok' | 'pending' }) {
+function Badge({
+  children,
+  tone = 'neutral',
+}: {
+  children: ReactNode;
+  tone?: 'neutral' | 'ok' | 'pending';
+}) {
   const styles = {
     neutral: 'border-accent bg-light text-dark',
     ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
     pending: 'border-accent bg-background text-primary italic',
   };
   return (
-    <span className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${styles[tone]}`}>
+    <span
+      className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${styles[tone]}`}
+    >
       {children}
     </span>
   );

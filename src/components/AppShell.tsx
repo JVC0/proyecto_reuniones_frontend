@@ -1,13 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
-import { CloseIcon, LogoutIcon, MenuIcon, MicIcon, TextIcon } from './Icons';
+import {
+  CloseIcon,
+  FolderIcon,
+  LockIcon,
+  LogoutIcon,
+  MenuIcon,
+  MicIcon,
+  PlusIcon,
+  TextIcon,
+  UsersIcon,
+} from './Icons';
 import Avatar from './Avatar';
 import Modal from './Modal';
 import EditProfileForm from './EditProfileForm';
+import NewWorkspaceForm from './NewWorkspaceForm';
 import ThemePicker from './ThemePicker';
 import { supabase } from '../lib/supabase';
 import { fetchProfile, uploadPendingAvatar, type Profile } from '../lib/profile';
+import { PRIVATE_FILTER } from '../lib/workspaces';
+import { useWorkspacesState, WorkspacesContext } from '../lib/workspacesContext';
+
+function NavItem({
+  to,
+  active,
+  onClick,
+  children,
+}: {
+  to: string;
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
+        active
+          ? 'bg-white/10 text-on-chrome before:absolute before:inset-y-2 before:left-0 before:w-0.75 before:rounded-full before:bg-accent'
+          : 'text-on-chrome/75 hover:bg-white/5 hover:text-on-chrome'
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
 
 interface AppShellProps {
   session: Session;
@@ -18,7 +58,13 @@ export default function AppShell({ session, notify }: AppShellProps) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [newWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
   const { id: userId, email: userEmail } = session.user;
+  const workspacesState = useWorkspacesState(userId);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === '/';
+  const wsFilter = new URLSearchParams(location.search).get('ws');
 
   useEffect(() => {
     let active = true;
@@ -44,6 +90,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
   }, [drawerOpen]);
 
   const closeProfile = useCallback(() => setProfileOpen(false), []);
+  const closeNewWorkspace = useCallback(() => setNewWorkspaceOpen(false), []);
   const closeDrawer = () => setDrawerOpen(false);
 
   const sidebar = (
@@ -64,23 +111,54 @@ export default function AppShell({ session, notify }: AppShellProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-on-chrome/50">
-          Espacio de trabajo
-        </p>
-        <NavLink
-          to="/"
-          onClick={closeDrawer}
-          className={({ isActive }) =>
-            `relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
-              isActive
-                ? 'bg-white/10 text-on-chrome before:absolute before:inset-y-2 before:left-0 before:w-0.75 before:rounded-full before:bg-accent'
-                : 'text-on-chrome/75 hover:bg-white/5 hover:text-on-chrome'
-            }`
-          }
-        >
+        <NavItem to="/" active={isHome && !wsFilter} onClick={closeDrawer}>
           <TextIcon size={18} />
-          Mis reuniones
-        </NavLink>
+          Todas las reuniones
+        </NavItem>
+        <NavItem
+          to={`/?ws=${PRIVATE_FILTER}`}
+          active={isHome && wsFilter === PRIVATE_FILTER}
+          onClick={closeDrawer}
+        >
+          <LockIcon size={18} />
+          Privadas
+        </NavItem>
+
+        <div className="flex items-center pb-1 pl-3 pr-1 pt-5">
+          <p className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-on-chrome/50">
+            Espacios de trabajo
+          </p>
+          <button
+            type="button"
+            aria-label="Nuevo espacio de trabajo"
+            onClick={() => {
+              setNewWorkspaceOpen(true);
+              closeDrawer();
+            }}
+            className="flex size-8 items-center justify-center rounded-lg text-on-chrome/70 hover:bg-white/10 hover:text-on-chrome"
+          >
+            <PlusIcon size={18} />
+          </button>
+        </div>
+        {workspacesState.loaded && workspacesState.workspaces.length === 0 && (
+          <p className="px-3 py-1 text-xs text-on-chrome/50">
+            Crea un espacio para compartir reuniones con otras personas.
+          </p>
+        )}
+        {workspacesState.workspaces.map((ws) => (
+          <NavItem
+            key={ws.id}
+            to={`/?ws=${ws.id}`}
+            active={isHome && wsFilter === ws.id}
+            onClick={closeDrawer}
+          >
+            <FolderIcon size={18} />
+            <span className="min-w-0 flex-1 truncate">{ws.name}</span>
+            {ws.role !== 'owner' && (
+              <UsersIcon size={14} className="shrink-0 text-on-chrome/50" />
+            )}
+          </NavItem>
+        ))}
       </div>
 
       <div className="shrink-0 border-t border-white/10 p-3">
@@ -116,6 +194,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
   );
 
   return (
+    <WorkspacesContext value={workspacesState}>
     <div className="flex h-dvh bg-background">
       <aside className="hidden w-64 shrink-0 lg:block">{sidebar}</aside>
 
@@ -171,6 +250,21 @@ export default function AppShell({ session, notify }: AppShellProps) {
           />
         </Modal>
       )}
+
+      {newWorkspaceOpen && (
+        <Modal title="Nuevo espacio de trabajo" onClose={closeNewWorkspace}>
+          <NewWorkspaceForm
+            userId={userId}
+            notify={notify}
+            onCreated={(ws) => {
+              setNewWorkspaceOpen(false);
+              notify('Espacio creado. Añade personas para compartir sus reuniones.');
+              navigate(`/?ws=${ws.id}`, { state: { openSettings: true } });
+            }}
+          />
+        </Modal>
+      )}
     </div>
+    </WorkspacesContext>
   );
 }
