@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
-import { PlusIcon, RefreshIcon, UsersIcon } from '../components/Icons';
+import { CloseIcon, PlusIcon, RefreshIcon, SearchIcon, UsersIcon } from '../components/Icons';
 import Spinner from '../components/Spinner';
+import DayPicker from '../components/DayPicker';
 import Modal from '../components/Modal';
 import MeetingCard from '../components/MeetingCard';
 import NewMeetingForm from '../components/NewMeetingForm';
 import WorkspaceSettings from '../components/WorkspaceSettings';
 import { fetchMeetings, type Meeting } from '../lib/meetings';
+import {
+  DATE_RANGE_LABEL,
+  STATUS_LABEL,
+  filterMeetings,
+  hasActiveFilters,
+  isDateRange,
+  isDayKey,
+  isStatusFilter,
+  localDayKey,
+  type MeetingFilters,
+} from '../lib/meetingFilters';
 import { PRIVATE_FILTER, ROLE_LABEL } from '../lib/workspaces';
 import { useWorkspaces } from '../lib/workspacesContext';
 
@@ -31,8 +43,37 @@ export default function HomePage({ session, notify }: HomePageProps) {
   const { byId, loaded: workspacesLoaded } = useWorkspaces();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const wsFilter = searchParams.get('ws');
+  const dateParam = searchParams.get('fecha');
+  const statusParam = searchParams.get('estado');
+  const dayParam = searchParams.get('dia');
+  const filters: MeetingFilters = {
+    query: searchParams.get('q') ?? '',
+    date: isDateRange(dateParam) ? dateParam : 'all',
+    status: isStatusFilter(statusParam) ? statusParam : 'all',
+    day: isDayKey(dayParam) ? dayParam : '',
+  };
+  const setFilter = (key: 'q' | 'fecha' | 'estado' | 'dia', value: string, defaultValue = '') =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === defaultValue) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+  const clearFilters = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        ['q', 'fecha', 'estado', 'dia'].forEach((k) => next.delete(k));
+        return next;
+      },
+      { replace: true },
+    );
+  const filtering = hasActiveFilters(filters);
   const workspace = wsFilter && wsFilter !== PRIVATE_FILTER ? byId(wsFilter) : undefined;
 
 
@@ -79,7 +120,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
     return <Navigate to="/" replace />;
   }
 
-  const visible =
+  const inScope =
     state.status !== 'ready'
       ? []
       : wsFilter === PRIVATE_FILTER
@@ -87,6 +128,8 @@ export default function HomePage({ session, notify }: HomePageProps) {
         : workspace
           ? state.meetings.filter((m) => m.workspace_id === workspace.id)
           : state.meetings;
+  const visible = filterMeetings(inScope, filters);
+  const meetingDays = new Set(inScope.map((m) => localDayKey(new Date(m.created_at))));
 
   const heading = workspace?.name ?? (wsFilter === PRIVATE_FILTER ? 'Privadas' : 'Mis reuniones');
 
@@ -100,7 +143,9 @@ export default function HomePage({ session, notify }: HomePageProps) {
             </h1>
             <p className="mt-0.5 text-sm text-primary">
               {state.status === 'ready'
-                ? `${visible.length} ${visible.length === 1 ? 'reunión' : 'reuniones'}`
+                ? filtering
+                  ? `${visible.length} de ${inScope.length} ${inScope.length === 1 ? 'reunión' : 'reuniones'}`
+                  : `${visible.length} ${visible.length === 1 ? 'reunión' : 'reuniones'}`
                 : 'Transcripciones y resúmenes'}
               {workspace && ` · ${ROLE_LABEL[workspace.role]}`}
             </p>
@@ -134,6 +179,65 @@ export default function HomePage({ session, notify }: HomePageProps) {
           </button>
         </div>
 
+        <div role="search" className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Buscar reuniones</span>
+            <SearchIcon
+              size={18}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-primary"
+            />
+            <input
+              type="search"
+              value={filters.query}
+              onChange={(e) => setFilter('q', e.target.value)}
+              placeholder="Buscar por título, texto o fecha (30/11/2026)…"
+              className="h-11 w-full rounded-[14px] border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+            <DayPicker
+              value={filters.day}
+              onChange={(day) => setFilter('dia', day)}
+              markedDays={meetingDays}
+            />
+            <select
+              aria-label="Filtrar por fecha"
+              value={filters.date}
+              onChange={(e) => setFilter('fecha', e.target.value, 'all')}
+              className="h-11 min-w-0 flex-1 rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:flex-none"
+            >
+              {Object.entries(DATE_RANGE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por estado"
+              value={filters.status}
+              onChange={(e) => setFilter('estado', e.target.value, 'all')}
+              className="h-11 min-w-0 flex-1 rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:flex-none"
+            >
+              {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {filtering && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                aria-label="Quitar filtros"
+                title="Quitar filtros"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40"
+              >
+                <CloseIcon size={20} />
+              </button>
+            )}
+          </div>
+        </div>
+
         <section className="mt-6" aria-label="Meetings">
           {state.status === 'loading' && (
             <div className="flex justify-center py-16">
@@ -155,7 +259,21 @@ export default function HomePage({ session, notify }: HomePageProps) {
             </div>
           )}
 
-          {state.status === 'ready' && visible.length === 0 && (
+          {state.status === 'ready' && visible.length === 0 && filtering && inScope.length > 0 && (
+            <div className="rounded-3xl bg-light p-8 text-center">
+              <p className="font-semibold text-dark">Ninguna reunión coincide</p>
+              <p className="mt-1 text-sm text-primary">Prueba con otras palabras o quita los filtros.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+              >
+                Quitar filtros
+              </button>
+            </div>
+          )}
+
+          {state.status === 'ready' && inScope.length === 0 && (
             <div className="rounded-3xl bg-light p-8 text-center">
               <p className="font-semibold text-dark">No transcriptions</p>
               <p className="mt-1 text-sm text-primary">

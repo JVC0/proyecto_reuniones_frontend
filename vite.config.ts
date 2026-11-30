@@ -4,9 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [
-    tailwindcss(),
-    react(),
-    babel({ presets: [reactCompilerPreset()] })
-  ],
-})
+  server: { host: true },
+  plugins: [tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
+});

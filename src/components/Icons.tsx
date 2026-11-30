@@ -186,3 +186,23 @@ export const LinkIcon = make(
 export const FolderIcon = make(
   <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" />,
 );
+export const SearchIcon = make(
+  <>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </>,
+);
+export const ChevronRightIcon = make(<path d="m9 18 6-6-6-6" />);
+export const CalendarIcon = make(
+  <>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M16 3v4M8 3v4M3 10h18" />
+  </>,
+);
+export const MergeIcon = make(
+  <>
+    <path d="M6 4v4a6 6 0 0 0 6 6h0a6 6 0 0 1 6 6" />
+    <path d="M18 4v4a6 6 0 0 1-6 6" />
+    <path d="m15 17 3 3 3-3" />
+  </>,
+);

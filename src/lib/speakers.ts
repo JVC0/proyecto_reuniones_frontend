@@ -65,6 +65,15 @@ export function renameInTranscript(raw: string, from: string, to: string): strin
     .join('\n');
 }
 
+/** Merges several speakers into one: every turn of `from` is reassigned to `into`. */
+export function mergeSpeakers(raw: string, from: string[], into: string): string {
+  return from.filter((f) => f !== into).reduce((acc, f) => renameInTranscript(acc, f, into), raw);
+}
+
+export function mergeMentions(text: string, from: string[], into: string): string {
+  return from.filter((f) => f !== into).reduce((acc, f) => renameMentions(acc, f, into), text);
+}
+
 export function renameMentions(text: string, from: string, to: string): string {
   const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'gu'), to);
@@ -81,7 +90,11 @@ export function validateSpeakerName(name: string, current: string, all: string[]
 
 export const SPEAKER_COLOR_COUNT = 8;
 
-export const speakerColor = (index: number) => `var(--spk-${index % SPEAKER_COLOR_COUNT})`;
+/** Fixed palette for the first speakers, then golden-angle hues so any number of speakers stays distinct. */
+export const speakerColor = (index: number) =>
+  index < SPEAKER_COLOR_COUNT
+    ? `var(--spk-${index})`
+    : `hsl(${Math.round((index * 137.508) % 360)} 55% var(--spk-lightness, 42%))`;
 
 export function speakerInitial(name: string): string {
   const m = name.trim().match(/^(?:hablante|speaker|orador|persona|participante)\s+(\S+)$/i);
