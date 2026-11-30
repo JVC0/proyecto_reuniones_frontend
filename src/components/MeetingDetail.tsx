@@ -3,10 +3,14 @@ import SegmentedControl from './SegmentedControl';
 import TranscriptChat from './TranscriptChat';
 import MarkdownText from './MarkdownText';
 import EditableText from './EditableText';
+import SpeakerMerge from './SpeakerMerge';
+import { MergeIcon } from './Icons';
 import AudioPlayer, { type AudioPlayerHandle } from './AudioPlayer';
 import { canEdit, getAudioUrl, type Meeting, type MeetingPatch } from '../lib/meetings';
 import {
   listSpeakers,
+  mergeMentions,
+  mergeSpeakers,
   parseTranscript,
   renameInTranscript,
   renameMentions,
@@ -25,6 +29,7 @@ interface MeetingDetailProps {
 
 export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
   const [view, setView] = useState<View>('bruto');
+  const [merging, setMerging] = useState(false);
   const text = view === 'bruto' ? meeting.texto_bruto : meeting.texto_resumido;
   const turns = parseTranscript(meeting.texto_bruto ?? '');
   const speakers = listSpeakers(turns);
@@ -62,6 +67,14 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
       }),
     });
 
+  const merge = (from: string[], into: string) =>
+    onSave({
+      texto_bruto: mergeSpeakers(meeting.texto_bruto ?? '', from, into),
+      ...(meeting.texto_resumido && {
+        texto_resumido: mergeMentions(meeting.texto_resumido, from, into),
+      }),
+    });
+
   return (
     <div className="flex flex-col gap-4">
       {audioPath && (
@@ -83,9 +96,22 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
 
       {speakers.length > 0 && (
         <section aria-label="Speakers">
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-            Hablantes
-          </h3>
+          <div className="mb-1.5 flex items-center gap-2">
+            <h3 className="flex-1 text-xs font-semibold uppercase tracking-wide text-primary">
+              Hablantes · {speakers.length}
+            </h3>
+            {editable && speakers.length >= 2 && !merging && (
+              <button
+                type="button"
+                onClick={() => setMerging(true)}
+                title="Junta hablantes que la transcripción separó por error"
+                className="flex h-9 items-center gap-1.5 rounded-xl border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark shadow-sm transition hover:bg-light active:scale-[0.98]"
+              >
+                <MergeIcon size={16} className="text-primary" />
+                Unificar hablantes
+              </button>
+            )}
+          </div>
           <ul className="flex flex-wrap gap-2">
             {speakers.map((name, i) => (
               <li
@@ -111,6 +137,13 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
               </li>
             ))}
           </ul>
+          {merging && editable && (
+            <SpeakerMerge
+              speakers={speakers}
+              onMerge={merge}
+              onDone={() => setMerging(false)}
+            />
+          )}
         </section>
       )}
 

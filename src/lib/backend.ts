@@ -1,11 +1,22 @@
 const API_URL = import.meta.env.VITE_BACKEND_URL ?? '';
 const API_KEY = import.meta.env.VITE_BACKEND_API_KEY ?? '';
 
-export async function processMeeting(meetingId: number): Promise<unknown> {
+export interface ProcessOptions {
+  /** Exact number of speakers (1 or more). Omit to let the transcription detect it. */
+  numHablantes?: number | null;
+}
+
+export async function processMeeting(
+  meetingId: number,
+  { numHablantes }: ProcessOptions = {},
+): Promise<unknown> {
   if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
 
   const apiBase = API_URL.replace(/\/+$/, '');
-  const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/procesar`, {
+  const params = new URLSearchParams();
+  if (numHablantes && numHablantes >= 1) params.set('num_hablantes', String(numHablantes));
+  const query = params.size ? `?${params}` : '';
+  const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/procesar${query}`, {
     method: 'POST',
     headers: {
       'X-API-Key': API_KEY,

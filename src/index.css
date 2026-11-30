@@ -148,6 +148,7 @@ body {
   --spk-5: #00727a;
   --spk-6: #a8326e;
   --spk-7: #6d4c1f;
+  --spk-lightness: 40%;
 }
 
 :root[data-theme="dark"] {
@@ -169,6 +170,7 @@ body {
   --spk-5: #5fd3d3;
   --spk-6: #f48fc0;
   --spk-7: #d8b98a;
+  --spk-lightness: 72%;
 }
 
 .transcript {
