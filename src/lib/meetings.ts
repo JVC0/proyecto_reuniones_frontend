@@ -27,7 +27,6 @@ type DocRow = Omit<Meeting, 'role'>;
 const isMemberRole = (r: unknown): r is MemberRole =>
   r === 'owner' || r === 'editor' || r === 'viewer';
 
-/** Roles of `userId` in the given workspaces. Best effort: unreadable → empty map. */
 async function fetchWorkspaceRoles(userId: string, workspaceIds: string[]) {
   const roles = new Map<string, MemberRole>();
   if (workspaceIds.length === 0) return roles;
@@ -55,7 +54,7 @@ async function withRoles(rows: DocRow[], userId: string): Promise<Meeting[]> {
     role:
       row.owner_id === userId
         ? 'owner'
-        : ((row.workspace_id && roles.get(row.workspace_id)) || 'viewer'),
+        : (row.workspace_id && roles.get(row.workspace_id)) || 'viewer',
   }));
 }
 
@@ -63,7 +62,6 @@ export const canEdit = (m: Meeting) => m.role === 'owner' || m.role === 'editor'
 
 export const meetingTitle = (m: Meeting) => m.titulo?.trim() || 'Untitled';
 
-// RLS (docs_select_members) already limits rows to docs the user owns or is a member of.
 export async function fetchMeetings(userId: string): Promise<Meeting[]> {
   const { data, error } = await supabase
     .from(MEETINGS_TABLE)
@@ -112,12 +110,16 @@ function audioExtension(file: File): string {
   return sub || 'webm';
 }
 
-export async function createMeeting(userId: string, titulo: string, audio: File): Promise<number> {
+export async function createMeeting(
+  userId: string,
+  titulo: string,
+  audio: File,
+  workspaceId: string | null = null,
+): Promise<number> {
   if (audio.size > MAX_AUDIO_BYTES) {
     throw new Error('The audio is larger than 50 MB.');
   }
 
-  // Upload first so the doc is inserted complete (only needs docs_insert_owner, no UPDATE).
   const path = `${crypto.randomUUID()}.${audioExtension(audio)}`;
   const { error: uploadError } = await supabase.storage
     .from(AUDIO_BUCKET)
@@ -126,7 +128,7 @@ export async function createMeeting(userId: string, titulo: string, audio: File)
 
   const { data: doc, error: insertError } = await supabase
     .from(MEETINGS_TABLE)
-    .insert({ titulo, owner_id: userId, audio_path: path })
+    .insert({ titulo, owner_id: userId, audio_path: path, workspace_id: workspaceId })
     .select('id')
     .single();
   if (insertError) {

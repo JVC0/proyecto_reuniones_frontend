@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import AppShell from './components/AppShell';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
@@ -11,9 +11,38 @@ import RegisterPage from './screens/RegisterPage';
 import HomePage from './screens/HomePage';
 import MeetingPage from './screens/MeetingPage';
 
+const AFTER_LOGIN_KEY = 'after-login-path';
+
+function RedirectToLogin({ remember }: { remember: boolean }) {
+  const { pathname, search } = useLocation();
+  if (remember && pathname !== '/') {
+    try {
+      sessionStorage.setItem(AFTER_LOGIN_KEY, pathname + search);
+    } catch {
+      // storage unavailable: the user just lands on the home page after login
+    }
+  }
+  return <Navigate to="/login" replace />;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [signedOut, setSignedOut] = useState(false);
   const [toast, notify] = useToast();
+  const navigate = useNavigate();
+  const loggedIn = !!session;
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    let target: string | null;
+    try {
+      target = sessionStorage.getItem(AFTER_LOGIN_KEY);
+      sessionStorage.removeItem(AFTER_LOGIN_KEY);
+    } catch {
+      return;
+    }
+    if (target?.startsWith('/')) navigate(target, { replace: true });
+  }, [loggedIn, navigate]);
 
   useEffect(() => {
     const message = takeAuthErrorFromUrl();
@@ -22,7 +51,9 @@ export default function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_OUT') setSignedOut(true);
+      if (event === 'SIGNED_IN') setSignedOut(false);
       setSession(s);
     });
     return () => sub.subscription.unsubscribe();
@@ -44,7 +75,7 @@ export default function App() {
             session ? (
               <AppShell session={session} notify={notify} />
             ) : (
-              <Navigate to="/login" replace />
+              <RedirectToLogin remember={!signedOut} />
             )
           }
         >

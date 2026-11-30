@@ -7,11 +7,15 @@ import SegmentedControl from './SegmentedControl';
 import { TextIcon, UploadIcon } from './Icons';
 import { createMeeting, MAX_AUDIO_BYTES } from '../lib/meetings';
 import { processMeeting } from '../lib/backend';
+import { canWriteTo } from '../lib/workspaces';
+import { useWorkspaces } from '../lib/workspacesContext';
 
 interface NewMeetingFormProps {
   userId: string;
   notify: (text: string) => void;
   onSubmitted: () => void;
+  /** Workspace preselected in the form (e.g. the one being viewed). */
+  defaultWorkspaceId?: string | null;
 }
 
 
@@ -24,7 +28,16 @@ interface AudioSelection {
 }
 
 
-export default function NewMeetingForm({ userId, notify, onSubmitted }: NewMeetingFormProps) {
+export default function NewMeetingForm({
+  userId,
+  notify,
+  onSubmitted,
+  defaultWorkspaceId = null,
+}: NewMeetingFormProps) {
+  const writable = useWorkspaces().workspaces.filter(canWriteTo);
+  const [workspaceId, setWorkspaceId] = useState<string>(
+    defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId) ? defaultWorkspaceId : '',
+  );
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<Mode>('upload');
   const [audio, setAudio] = useState<AudioSelection | null>(null);
@@ -71,7 +84,7 @@ export default function NewMeetingForm({ userId, notify, onSubmitted }: NewMeeti
 
     setSubmitting(true);
     try {
-      const meetingId = await createMeeting(userId, title.trim(), audio.file);
+      const meetingId = await createMeeting(userId, title.trim(), audio.file, workspaceId || null);
       notify('Meeting saved. The transcription will appear when it is ready.');
       onSubmitted();
       processMeeting(meetingId).catch((err) =>
@@ -98,6 +111,25 @@ export default function NewMeetingForm({ userId, notify, onSubmitted }: NewMeeti
         maxLength={200}
         autoFocus
       />
+
+      {writable.length > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className="pl-1 text-sm font-semibold text-dark">Compartir en</span>
+          <select
+            value={workspaceId}
+            onChange={(e) => setWorkspaceId(e.target.value)}
+            disabled={submitting}
+            className="h-12 rounded-[14px] border border-accent bg-background px-3 text-base text-dark outline-hidden focus:border-2 focus:border-primary"
+          >
+            <option value="">Privada (solo yo)</option>
+            {writable.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="flex flex-col gap-3">
         <SegmentedControl
