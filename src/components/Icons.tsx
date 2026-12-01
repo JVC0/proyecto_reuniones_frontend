@@ -206,3 +206,9 @@ export const MergeIcon = make(
     <path d="m15 17 3 3 3-3" />
   </>,
 );
+export const TagIcon = make(
+  <>
+    <path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a1.5 1.5 0 0 1 1.06.44l7 7a1.5 1.5 0 0 1 0 2.12l-8.1 8.1a1.5 1.5 0 0 1-2.12 0l-7-7A1.5 1.5 0 0 1 3 12.6Z" />
+    <circle cx="8" cy="8" r="1.5" />
+  </>,
+);

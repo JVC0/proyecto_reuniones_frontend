@@ -9,6 +9,7 @@ import {
   MenuIcon,
   MicIcon,
   PlusIcon,
+  TagIcon,
   TextIcon,
   UsersIcon,
 } from './Icons';
@@ -122,6 +123,10 @@ export default function AppShell({ session, notify }: AppShellProps) {
         >
           <LockIcon size={18} />
           Privadas
+        </NavItem>
+        <NavItem to="/temas" active={location.pathname === '/temas'} onClick={closeDrawer}>
+          <TagIcon size={18} />
+          Temas
         </NavItem>
 
         <div className="flex items-center pb-1 pl-3 pr-1 pt-5">

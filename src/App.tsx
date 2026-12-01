@@ -10,6 +10,7 @@ import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
 import HomePage from './screens/HomePage';
 import MeetingPage from './screens/MeetingPage';
+import ThemesPage from './screens/ThemesPage';
 
 const AFTER_LOGIN_KEY = 'after-login-path';
 
@@ -18,9 +19,7 @@ function RedirectToLogin({ remember }: { remember: boolean }) {
   if (remember && pathname !== '/') {
     try {
       sessionStorage.setItem(AFTER_LOGIN_KEY, pathname + search);
-    } catch {
-      // storage unavailable: the user just lands on the home page after login
-    }
+    } catch {}
   }
   return <Navigate to="/login" replace />;
 }
@@ -84,6 +83,7 @@ export default function App() {
             path="/reuniones/:id"
             element={session && <MeetingPage session={session} notify={notify} />}
           />
+          <Route path="/temas" element={<ThemesPage />} />
         </Route>
 
         <Route

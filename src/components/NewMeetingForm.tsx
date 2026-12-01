@@ -4,6 +4,7 @@ import SubmitButton from './SubmitButton';
 import AudioRecorder from './AudioRecorder';
 import AudioPlayer from './AudioPlayer';
 import SegmentedControl from './SegmentedControl';
+import WorkspacePicker from './WorkspacePicker';
 import { TextIcon, UploadIcon } from './Icons';
 import { createMeeting, MAX_AUDIO_BYTES } from '../lib/meetings';
 import { processMeeting } from '../lib/backend';
@@ -14,19 +15,15 @@ interface NewMeetingFormProps {
   userId: string;
   notify: (text: string) => void;
   onSubmitted: () => void;
-  /** Workspace preselected in the form (e.g. the one being viewed). */
   defaultWorkspaceId?: string | null;
 }
 
-
 type Mode = 'upload' | 'record';
-
 
 interface AudioSelection {
   file: File;
   url: string;
 }
-
 
 export default function NewMeetingForm({
   userId,
@@ -39,11 +36,10 @@ export default function NewMeetingForm({
     defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId) ? defaultWorkspaceId : '',
   );
   const [title, setTitle] = useState('');
-  const [speakerCount, setSpeakerCount] = useState('');
   const [mode, setMode] = useState<Mode>('upload');
   const [audio, setAudio] = useState<AudioSelection | null>(null);
   const [recording, setRecording] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; audio?: string; speakers?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; audio?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const audioRef = useRef<AudioSelection | null>(null);
 
@@ -52,7 +48,6 @@ export default function NewMeetingForm({
       if (audioRef.current) URL.revokeObjectURL(audioRef.current.url);
     };
   }, []);
-
 
   function replaceAudio(file: File | null) {
     if (audioRef.current) URL.revokeObjectURL(audioRef.current.url);
@@ -80,19 +75,15 @@ export default function NewMeetingForm({
     const next: typeof errors = {};
     if (!title.trim()) next.title = 'Enter a title.';
     if (!audio) next.audio = 'Upload or record an audio.';
-    const numHablantes = speakerCount.trim() ? Number(speakerCount) : null;
-    if (numHablantes !== null && (!Number.isInteger(numHablantes) || numHablantes < 1)) {
-      next.speakers = 'Pon un número entero mayor o igual que 1, o déjalo vacío.';
-    }
     setErrors(next);
-    if (next.title || next.audio || next.speakers || !audio) return;
+    if (next.title || next.audio || !audio) return;
 
     setSubmitting(true);
     try {
       const meetingId = await createMeeting(userId, title.trim(), audio.file, workspaceId || null);
       notify('Meeting saved. The transcription will appear when it is ready.');
       onSubmitted();
-      processMeeting(meetingId, { numHablantes }).catch((err) =>
+      processMeeting(meetingId).catch((err) =>
         notify(err instanceof Error ? err.message : 'Could not reach the backend.'),
       );
     } catch (err) {
@@ -117,48 +108,12 @@ export default function NewMeetingForm({
         autoFocus
       />
 
-      {writable.length > 0 && (
-        <label className="flex flex-col gap-1.5">
-          <span className="pl-1 text-sm font-semibold text-dark">Compartir en</span>
-          <select
-            value={workspaceId}
-            onChange={(e) => setWorkspaceId(e.target.value)}
-            disabled={submitting}
-            className="h-12 rounded-[14px] border border-accent bg-background px-3 text-base text-dark outline-hidden focus:border-2 focus:border-primary"
-          >
-            <option value="">Privada (solo yo)</option>
-            {writable.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <label className="flex flex-col gap-1.5">
-        <span className="pl-1 text-sm font-semibold text-dark">Número de hablantes</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          placeholder="Automático"
-          value={speakerCount}
-          onChange={(e) => {
-            setSpeakerCount(e.target.value);
-            if (errors.speakers) setErrors((er) => ({ ...er, speakers: undefined }));
-          }}
-          disabled={submitting}
-          aria-invalid={!!errors.speakers}
-          className="h-12 rounded-[14px] border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
-        />
-        <span className="pl-1 text-xs text-primary">
-          Déjalo vacío para detectarlo automáticamente (1 o más). Si luego sobran hablantes,
-          podrás unificarlos en la reunión.
-        </span>
-        {errors.speakers && <span className="pl-1 text-xs text-red-700">{errors.speakers}</span>}
-      </label>
+      <WorkspacePicker
+        userId={userId}
+        value={workspaceId}
+        onChange={setWorkspaceId}
+        disabled={submitting}
+      />
 
       <div className="flex flex-col gap-3">
         <SegmentedControl

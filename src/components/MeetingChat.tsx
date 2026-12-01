@@ -38,9 +38,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey(meetingId), JSON.stringify(messages));
-    } catch {
-      /* storage unavailable */
-    }
+    } catch {}
   }, [meetingId, messages]);
 
   useEffect(() => {
@@ -210,7 +208,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
             maxLength={1000}
             placeholder="Pregunta algo sobre la reunión…"
             aria-label="Pregunta"
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-dark outline-none field-sizing-content placeholder:text-primary/60"
+            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base text-dark outline-none sm:text-[15px] field-sizing-content placeholder:text-primary/60"
           />
           <button
             type="submit"

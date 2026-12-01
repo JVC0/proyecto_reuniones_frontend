@@ -26,6 +26,7 @@ interface TranscriptChatProps {
   translations?: (string | null | undefined)[];
   live?: boolean;
   activeIndex?: number;
+  highlightIndex?: number;
   playing?: boolean;
   onSeek?: (seconds: number) => void;
 }
@@ -39,6 +40,7 @@ export default function TranscriptChat({
   translations,
   live = false,
   activeIndex = -1,
+  highlightIndex = -1,
   playing = false,
   onSeek,
 }: TranscriptChatProps) {
@@ -49,6 +51,14 @@ export default function TranscriptChat({
   const hasTranslations = !!translations?.some((t) => t?.trim());
   const { listRef, atBottom, jumpToLatest } = useFollowBottom(text, speakers.length > 0);
   const { followAudio, resumeFollow } = useFollowAudio(listRef, activeIndex, playing);
+
+  useEffect(() => {
+    if (highlightIndex < 0) return;
+    listRef.current?.children[highlightIndex]?.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth',
+    });
+  }, [listRef, highlightIndex]);
 
   const seek = (seconds: number) => {
     resumeFollow();
@@ -161,6 +171,7 @@ export default function TranscriptChat({
                     className="transcript-bubble max-w-[88%] sm:max-w-[70%]"
                     data-live={isLive || undefined}
                     data-active={isActive || undefined}
+                    data-highlight={i === highlightIndex || undefined}
                     aria-current={isActive || undefined}
                     aria-busy={isLive || undefined}
                   >

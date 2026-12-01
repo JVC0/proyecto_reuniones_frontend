@@ -1,26 +1,37 @@
+import type { Session } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import type { Session } from '@supabase/supabase-js';
-import { CloseIcon, PlusIcon, RefreshIcon, SearchIcon, UsersIcon } from '../components/Icons';
-import Spinner from '../components/Spinner';
+import AddMeetingsDialog from '../components/AddMeetingsDialog';
 import DayPicker from '../components/DayPicker';
-import Modal from '../components/Modal';
-import MeetingCard from '../components/MeetingCard';
-import NewMeetingForm from '../components/NewMeetingForm';
-import WorkspaceSettings from '../components/WorkspaceSettings';
-import { fetchMeetings, type Meeting } from '../lib/meetings';
+import FilterSelect from '../components/FilterSelect';
 import {
-  DATE_RANGE_LABEL,
-  STATUS_LABEL,
+  CloseIcon,
+  FolderIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon,
+  UsersIcon,
+} from '../components/Icons';
+import MeetingCard from '../components/MeetingCard';
+import Modal from '../components/Modal';
+import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
+import { previewDisplay } from '../lib/preview';
+import NewMeetingForm from '../components/NewMeetingForm';
+import Spinner from '../components/Spinner';
+import TagFilter from '../components/TagFilter';
+import WorkspaceSettings from '../components/WorkspaceSettings';
+import {
   filterMeetings,
   hasActiveFilters,
-  isDateRange,
   isDayKey,
   isStatusFilter,
   localDayKey,
+  STATUS_LABEL,
   type MeetingFilters,
 } from '../lib/meetingFilters';
-import { PRIVATE_FILTER, ROLE_LABEL } from '../lib/workspaces';
+import { fetchMeetings, type Meeting } from '../lib/meetings';
+import { countTags, sameTag } from '../lib/tags';
+import { canWriteTo, PRIVATE_FILTER, ROLE_LABEL } from '../lib/workspaces';
 import { useWorkspaces } from '../lib/workspacesContext';
 
 interface HomePageProps {
@@ -33,28 +44,41 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; meetings: Meeting[] };
 
+function groupByWorkspace(meetings: Meeting[], workspaceOrder: string[]) {
+  const groups = new Map<string, Meeting[]>();
+  for (const key of [PRIVATE_FILTER, ...workspaceOrder]) groups.set(key, []);
+  for (const m of meetings) {
+    const key = m.workspace_id ?? PRIVATE_FILTER;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(m);
+  }
+  return [...groups]
+    .filter(([, list]) => list.length > 0)
+    .map(([key, list]) => ({ key, meetings: list }));
+}
+
 export default function HomePage({ session, notify }: HomePageProps) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const userId = session.user.id;
-  const { byId, loaded: workspacesLoaded } = useWorkspaces();
+  const { byId, workspaces, loaded: workspacesLoaded } = useWorkspaces();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const wsFilter = searchParams.get('ws');
-  const dateParam = searchParams.get('fecha');
   const statusParam = searchParams.get('estado');
   const dayParam = searchParams.get('dia');
   const filters: MeetingFilters = {
     query: searchParams.get('q') ?? '',
-    date: isDateRange(dateParam) ? dateParam : 'all',
     status: isStatusFilter(statusParam) ? statusParam : 'all',
     day: isDayKey(dayParam) ? dayParam : '',
+    tags: searchParams.getAll('tag'),
   };
-  const setFilter = (key: 'q' | 'fecha' | 'estado' | 'dia', value: string, defaultValue = '') =>
+  const setFilter = (key: 'q' | 'estado' | 'dia', value: string, defaultValue = '') =>
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -68,14 +92,36 @@ export default function HomePage({ session, notify }: HomePageProps) {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        ['q', 'fecha', 'estado', 'dia'].forEach((k) => next.delete(k));
+        ['q', 'estado', 'dia', 'tag'].forEach((k) => next.delete(k));
+        return next;
+      },
+      { replace: true },
+    );
+  const toggleTag = (tag: string) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        const current = next.getAll('tag');
+        next.delete('tag');
+        const without = current.filter((t) => !sameTag(t, tag));
+        (without.length === current.length ? [...current, tag] : without).forEach((t) =>
+          next.append('tag', t),
+        );
+        return next;
+      },
+      { replace: true },
+    );
+  const clearTags = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('tag');
         return next;
       },
       { replace: true },
     );
   const filtering = hasActiveFilters(filters);
   const workspace = wsFilter && wsFilter !== PRIVATE_FILTER ? byId(wsFilter) : undefined;
-
 
   const openSettingsOnArrival =
     (location.state as { openSettings?: boolean } | null)?.openSettings === true;
@@ -115,6 +161,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
   };
 
   const closeForm = useCallback(() => setFormOpen(false), []);
+  const closeAdd = useCallback(() => setAddOpen(false), []);
 
   if (wsFilter && wsFilter !== PRIVATE_FILTER && workspacesLoaded && !workspace) {
     return <Navigate to="/" replace />;
@@ -130,8 +177,40 @@ export default function HomePage({ session, notify }: HomePageProps) {
           : state.meetings;
   const visible = filterMeetings(inScope, filters);
   const meetingDays = new Set(inScope.map((m) => localDayKey(new Date(m.created_at))));
+  const scopeTags = countTags(inScope.map((m) => m.tags));
+  const tagChips = [
+    ...scopeTags,
+    ...filters.tags
+      .filter((t) => !scopeTags.some((s) => sameTag(s.tag, t)))
+      .map((tag) => ({ tag, count: 0 })),
+  ];
 
   const heading = workspace?.name ?? (wsFilter === PRIVATE_FILTER ? 'Privadas' : 'Mis reuniones');
+
+  const noMatches = (
+    <div className="rounded-3xl bg-light p-8 text-center">
+      <p className="font-semibold text-dark">Ninguna reunión coincide</p>
+      <p className="mt-1 text-sm text-primary">Prueba con otras palabras o quita los filtros.</p>
+      <button
+        type="button"
+        onClick={clearFilters}
+        className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+      >
+        Quitar filtros
+      </button>
+    </div>
+  );
+
+  const emptyState = (
+    <div className="rounded-3xl bg-light p-8 text-center">
+      <p className="font-semibold text-dark">Todavía no hay reuniones</p>
+      <p className="mt-1 text-sm text-primary">
+        {workspace
+          ? 'Crea una reunión aquí o añade una existente con “Añadir reuniones”.'
+          : 'Pulsa “New meeting” para subir o grabar la primera.'}
+      </p>
+    </div>
+  );
 
   return (
     <div className="flex flex-1 flex-col">
@@ -150,6 +229,18 @@ export default function HomePage({ session, notify }: HomePageProps) {
               {workspace && ` · ${ROLE_LABEL[workspace.role]}`}
             </p>
           </div>
+          {workspace && canWriteTo(workspace) && (
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              disabled={state.status !== 'ready'}
+              title="Añadir reuniones existentes a este espacio"
+              className="flex h-11 items-center gap-1.5 rounded-[14px] border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
+            >
+              <FolderIcon size={18} />
+              <span className="hidden sm:inline">Añadir reuniones</span>
+            </button>
+          )}
           {workspace && (
             <button
               type="button"
@@ -175,7 +266,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
             className="flex h-11 items-center gap-1.5 rounded-[14px] bg-primary pl-3 pr-4 text-sm font-semibold text-on-primary shadow-sm transition active:scale-[0.98]"
           >
             <PlusIcon size={20} />
-            New meeting
+            Nueva Reunion
           </button>
         </div>
 
@@ -200,30 +291,19 @@ export default function HomePage({ session, notify }: HomePageProps) {
               onChange={(day) => setFilter('dia', day)}
               markedDays={meetingDays}
             />
-            <select
-              aria-label="Filtrar por fecha"
-              value={filters.date}
-              onChange={(e) => setFilter('fecha', e.target.value, 'all')}
-              className="h-11 min-w-0 flex-1 rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:flex-none"
-            >
-              {Object.entries(DATE_RANGE_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Filtrar por estado"
+            <TagFilter
+              options={tagChips}
+              selected={filters.tags}
+              onToggle={toggleTag}
+              onClear={clearTags}
+            />
+            <FilterSelect
+              label="Filtrar por estado"
               value={filters.status}
-              onChange={(e) => setFilter('estado', e.target.value, 'all')}
-              className="h-11 min-w-0 flex-1 rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:flex-none"
-            >
-              {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              defaultValue="all"
+              options={STATUS_LABEL}
+              onChange={(v) => setFilter('estado', v, 'all')}
+            />
             {filtering && (
               <button
                 type="button"
@@ -259,42 +339,68 @@ export default function HomePage({ session, notify }: HomePageProps) {
             </div>
           )}
 
-          {state.status === 'ready' && visible.length === 0 && filtering && inScope.length > 0 && (
-            <div className="rounded-3xl bg-light p-8 text-center">
-              <p className="font-semibold text-dark">Ninguna reunión coincide</p>
-              <p className="mt-1 text-sm text-primary">Prueba con otras palabras o quita los filtros.</p>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+          {state.status === 'ready' &&
+            (wsFilter ? (
+              <WorkspacePanel
+                id="meetings-current"
+                title={heading}
+                hideTitle
+                href={`/?ws=${wsFilter}`}
+                icon={wsFilter === PRIVATE_FILTER ? 'lock' : 'folder'}
+                badge={
+                  filtering
+                    ? `${visible.length} de ${inScope.length}`
+                    : `${inScope.length} ${inScope.length === 1 ? 'reunión' : 'reuniones'}`
+                }
               >
-                Quitar filtros
-              </button>
-            </div>
-          )}
-
-          {state.status === 'ready' && inScope.length === 0 && (
-            <div className="rounded-3xl bg-light p-8 text-center">
-              <p className="font-semibold text-dark">No transcriptions</p>
-              <p className="mt-1 text-sm text-primary">
-                {workspace
-                  ? 'Crea una reunión aquí o compártela desde su página para que aparezca en este espacio.'
-                  : 'Tap “New meeting” to upload or record your first one.'}
-              </p>
-            </div>
-          )}
-
-          {state.status === 'ready' && visible.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {visible.map((m) => (
-                <MeetingCard
-                  key={m.id}
-                  meeting={m}
-                  workspaceName={workspace ? undefined : byId(m.workspace_id)?.name}
-                />
-              ))}
-            </div>
-          )}
+                {inScope.length === 0 ? (
+                  emptyState
+                ) : visible.length === 0 ? (
+                  noMatches
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {visible.map((m) => (
+                      <MeetingCard key={m.id} meeting={m} />
+                    ))}
+                  </div>
+                )}
+              </WorkspacePanel>
+            ) : inScope.length === 0 ? (
+              emptyState
+            ) : visible.length === 0 ? (
+              noMatches
+            ) : (
+              groupByWorkspace(visible, workspaces.map((w) => w.id)).map(({ key, meetings }) => {
+                const isPrivate = key === PRIVATE_FILTER;
+                const name = isPrivate ? 'Privadas' : (byId(key)?.name ?? 'Compartidas contigo');
+                const href = `/?ws=${key}`;
+                return (
+                  <WorkspacePanel
+                    key={key}
+                    id={`meetings-${key}`}
+                    title={name}
+                    href={href}
+                    icon={isPrivate ? 'lock' : 'folder'}
+                    badge={`${meetings.length} ${meetings.length === 1 ? 'reunión' : 'reuniones'}`}
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {meetings.map((m, i) => (
+                        <MeetingCard
+                          key={m.id}
+                          meeting={m}
+                          className={filtering ? undefined : previewDisplay(i)}
+                        />
+                      ))}
+                    </div>
+                    {!filtering && (
+                      <PanelMoreLink href={href} count={meetings.length}>
+                        Ver las {meetings.length} reuniones de {name}
+                      </PanelMoreLink>
+                    )}
+                  </WorkspacePanel>
+                );
+              })
+            ))}
         </section>
       </main>
 
@@ -306,6 +412,21 @@ export default function HomePage({ session, notify }: HomePageProps) {
             defaultWorkspaceId={workspace?.id ?? null}
             onSubmitted={() => {
               setFormOpen(false);
+              reload();
+            }}
+          />
+        </Modal>
+      )}
+
+      {addOpen && workspace && state.status === 'ready' && (
+        <Modal title={`Añadir reuniones a ${workspace.name}`} onClose={closeAdd}>
+          <AddMeetingsDialog
+            workspace={workspace}
+            userId={userId}
+            meetings={state.meetings}
+            notify={notify}
+            onDone={() => {
+              setAddOpen(false);
               reload();
             }}
           />
@@ -326,7 +447,6 @@ export default function HomePage({ session, notify }: HomePageProps) {
           />
         </Modal>
       )}
-
     </div>
   );
 }

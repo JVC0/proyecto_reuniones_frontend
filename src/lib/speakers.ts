@@ -65,7 +65,6 @@ export function renameInTranscript(raw: string, from: string, to: string): strin
     .join('\n');
 }
 
-/** Merges several speakers into one: every turn of `from` is reassigned to `into`. */
 export function mergeSpeakers(raw: string, from: string[], into: string): string {
   return from.filter((f) => f !== into).reduce((acc, f) => renameInTranscript(acc, f, into), raw);
 }
@@ -90,7 +89,6 @@ export function validateSpeakerName(name: string, current: string, all: string[]
 
 export const SPEAKER_COLOR_COUNT = 8;
 
-/** Fixed palette for the first speakers, then golden-angle hues so any number of speakers stays distinct. */
 export const speakerColor = (index: number) =>
   index < SPEAKER_COLOR_COUNT
     ? `var(--spk-${index})`

@@ -16,7 +16,6 @@ interface WorkspaceSettingsProps {
   workspace: Workspace;
   currentUserId: string;
   notify: (text: string) => void;
-  /** Called after the user deleted or left the workspace. */
   onGone: () => void;
 }
 

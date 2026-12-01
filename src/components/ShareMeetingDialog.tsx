@@ -82,7 +82,7 @@ export default function ShareMeetingDialog({
                 setCreating(false);
                 move(value || null);
               }}
-              className="h-11 min-w-0 flex-1 rounded-[10px] border border-accent bg-background px-3 text-sm font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60"
+              className="h-11 min-w-0 flex-1 rounded-[10px] border border-accent bg-background px-3 text-base font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60 sm:text-sm"
             >
               <option value={PRIVATE}>Privada (solo tú)</option>
               {targets.map((w) => (
