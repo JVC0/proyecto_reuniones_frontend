@@ -76,3 +76,33 @@ export function activeTurnAt(times: (TurnTime | null)[], time: number): number {
   });
   return active;
 }
+
+const plainWords = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+export function findQuoteTurn(turns: Turn[], quote: string): number {
+  const target = plainWords(quote);
+  if (!target) return -1;
+  const texts = turns.map((t) => plainWords(t.text));
+
+  const exact = texts.findIndex((t) => t.includes(target));
+  if (exact >= 0) return exact;
+
+  const words = [...new Set(target.split(' '))];
+  let best = -1;
+  let bestScore = 0;
+  texts.forEach((text, i) => {
+    const own = new Set(text.split(' '));
+    const score = words.filter((w) => own.has(w)).length / words.length;
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  });
+  return bestScore >= 0.6 ? best : -1;
+}

@@ -196,6 +196,23 @@ body {
   transition: background-color 0.2s, box-shadow 0.2s;
 }
 
+.transcript-bubble[data-highlight] {
+  box-shadow: 0 0 0 2px var(--t-accent);
+  animation: quote-flash 1.6s ease-out 0.4s 2;
+}
+
+@keyframes quote-flash {
+  50% {
+    background: color-mix(in srgb, var(--t-accent) 30%, var(--t-bubble));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transcript-bubble[data-highlight] {
+    animation: none;
+  }
+}
+
 .transcript-bubble[data-live] {
   font-style: italic;
   opacity: 0.7;

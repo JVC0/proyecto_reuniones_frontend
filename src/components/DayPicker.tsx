@@ -3,10 +3,8 @@ import { BackIcon, CalendarIcon, ChevronRightIcon, CloseIcon } from './Icons';
 import { localDayKey } from '../lib/meetingFilters';
 
 interface DayPickerProps {
-  /** Selected day as YYYY-MM-DD, or '' for none. */
   value: string;
   onChange: (day: string) => void;
-  /** Days (YYYY-MM-DD) that have at least one meeting; they get a dot. */
   markedDays?: Set<string>;
 }
 
@@ -24,7 +22,6 @@ const formatShort = (key: string) => {
   return `${d}/${m}/${y}`;
 };
 
-/** 6×7 grid of dates for the month, weeks starting on Monday. */
 function monthGrid(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
   const offset = (first.getDay() + 6) % 7;

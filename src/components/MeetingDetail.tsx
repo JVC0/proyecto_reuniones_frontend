@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import SegmentedControl from './SegmentedControl';
 import TranscriptChat from './TranscriptChat';
 import MarkdownText from './MarkdownText';
@@ -18,7 +19,12 @@ import {
   speakerColor,
   validateSpeakerName,
 } from '../lib/speakers';
-import { activeTurnAt, matchTurnTimes, parseSegments } from '../lib/transcriptTimes';
+import {
+  activeTurnAt,
+  findQuoteTurn,
+  matchTurnTimes,
+  parseSegments,
+} from '../lib/transcriptTimes';
 
 type View = 'bruto' | 'resumido';
 
@@ -35,6 +41,8 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
   const speakers = listSpeakers(turns);
   const turnTimes = matchTurnTimes(turns, parseSegments(meeting.transcripcion));
   const hasTimes = turnTimes.some(Boolean);
+  const quote = useSearchParams()[0].get('cita');
+  const quoteIndex = quote ? findQuoteTurn(turns, quote) : -1;
 
   const playerRef = useRef<AudioPlayerHandle>(null);
   const [playback, setPlayback] = useState({ time: 0, playing: false });
@@ -78,7 +86,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
   return (
     <div className="flex flex-col gap-4">
       {audioPath && (
-        <section aria-label="Audio" className="sticky -top-5 z-10 -mx-5 border-b border-accent/40 bg-surface px-5 py-2">
+        <section aria-label="Audio" className="sticky top-0 z-10 -mx-5 border-b lg:-top-5 border-accent/40 bg-surface px-5 py-2">
           {current?.url ? (
             <AudioPlayer
               key={current.url}
@@ -172,6 +180,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
           }
           times={hasTimes ? turnTimes : undefined}
           activeIndex={activeIndex}
+          highlightIndex={quoteIndex}
           playing={playback.playing}
           onSeek={current?.url ? (s) => playerRef.current?.seek(s) : undefined}
         />

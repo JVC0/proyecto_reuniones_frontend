@@ -16,11 +16,12 @@ export interface Meeting {
   owner_id: string;
   audio_path: string | null;
   workspace_id: string | null;
+  tags: string[];
   role: MemberRole;
 }
 
 const DOC_COLUMNS =
-  'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, workspace_id';
+  'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, workspace_id, tags';
 
 type DocRow = Omit<Meeting, 'role'>;
 
@@ -51,6 +52,7 @@ async function withRoles(rows: DocRow[], userId: string): Promise<Meeting[]> {
   const roles = await fetchWorkspaceRoles(userId, sharedWorkspaces);
   return rows.map((row) => ({
     ...row,
+    tags: row.tags ?? [],
     role:
       row.owner_id === userId
         ? 'owner'
@@ -85,7 +87,9 @@ export async function fetchMeeting(id: number, userId: string): Promise<Meeting 
   return meeting;
 }
 
-export type MeetingPatch = Partial<Pick<Meeting, 'titulo' | 'texto_bruto' | 'texto_resumido'>>;
+export type MeetingPatch = Partial<
+  Pick<Meeting, 'titulo' | 'texto_bruto' | 'texto_resumido' | 'tags'>
+>;
 
 export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Promise<Meeting> {
   const { data, error } = await supabase
@@ -98,7 +102,8 @@ export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Prom
   if (!data || data.length === 0) {
     throw new Error('Could not save: you do not have permission to edit this meeting.');
   }
-  return { ...(data[0] as unknown as DocRow), role: meeting.role };
+  const row = data[0] as unknown as DocRow;
+  return { ...row, tags: row.tags ?? [], role: meeting.role };
 }
 
 function audioExtension(file: File): string {

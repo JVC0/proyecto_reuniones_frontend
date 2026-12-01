@@ -146,3 +146,19 @@ export async function setMeetingWorkspace(
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('No tienes permiso para compartir esta reunión.');
 }
+
+export async function fetchWorkspaceMeetingCounts(
+  workspaceIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (workspaceIds.length === 0) return counts;
+  const { data, error } = await supabase
+    .from(MEETINGS_TABLE)
+    .select('workspace_id')
+    .in('workspace_id', workspaceIds);
+  if (error) throw new Error(error.message);
+  for (const row of (data ?? []) as { workspace_id: string | null }[]) {
+    if (row.workspace_id) counts.set(row.workspace_id, (counts.get(row.workspace_id) ?? 0) + 1);
+  }
+  return counts;
+}

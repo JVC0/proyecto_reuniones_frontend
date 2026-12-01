@@ -14,6 +14,7 @@ import Modal from '../components/Modal';
 import ShareMeetingDialog from '../components/ShareMeetingDialog';
 import Spinner from '../components/Spinner';
 import EditableText from '../components/EditableText';
+import TagEditor from '../components/TagEditor';
 import MeetingDetail from '../components/MeetingDetail';
 import MeetingChat from '../components/MeetingChat';
 import SegmentedControl from '../components/SegmentedControl';
@@ -82,9 +83,10 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
   const hasTranscript = !!meeting?.texto_bruto?.trim();
   const activeTab: Tab = hasTranscript ? tab : 'detalle';
   const workspace = byId(meeting?.workspace_id);
+  const chatOnPhone = activeTab === 'chat';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-1 flex-col lg:min-h-0">
       {state.status === 'loading' && (
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-primary" />
@@ -146,7 +148,11 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                 <span className="hidden sm:inline">Compartir</span>
               </button>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-primary">
+            <div
+              className={`mt-2 flex-wrap items-center gap-2 text-sm text-primary ${
+                chatOnPhone ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
               <span className="flex items-center gap-1.5">
                 <ClockIcon size={16} />
                 <time dateTime={meeting.created_at}>{formatDate(meeting.created_at)}</time>
@@ -171,9 +177,19 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                 <Badge tone="pending">Transcripción pendiente</Badge>
               )}
             </div>
+            <div className={`mt-3 ${chatOnPhone ? 'hidden lg:block' : ''}`}>
+              <TagEditor
+                tags={meeting.tags}
+                editable={canEdit(meeting)}
+                onChange={async (tags) => {
+                  const updated = await updateMeeting(meeting, { tags });
+                  setState({ status: 'ready', meeting: updated });
+                }}
+              />
+            </div>
           </div>
 
-          <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-3 pb-3 pt-2 sm:px-6 sm:pb-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-5">
+          <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-3 pb-3 pt-2 sm:px-6 sm:pb-6 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-5">
             <div className="shrink-0 lg:hidden">
               <SegmentedControl
                 label="Sección"
@@ -200,7 +216,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               title="Detalle"
               subtitle="Audio, hablantes y transcripción"
             >
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+              <div className="flex-1 px-5 py-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
                 <MeetingDetail meeting={meeting} onSave={(patch) => save(meeting, patch)} />
               </div>
             </Panel>
@@ -284,9 +300,11 @@ function Panel({ hidden, label, icon, title, subtitle, children }: PanelProps) {
   return (
     <section
       aria-label={label}
-      className={`${hidden ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+      className={`${hidden ? 'hidden' : 'flex'} flex-1 flex-col rounded-2xl lg:min-h-0 lg:overflow-hidden border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
     >
-      <PanelHeader icon={icon} title={title} subtitle={subtitle} />
+      <div className="hidden lg:block">
+        <PanelHeader icon={icon} title={title} subtitle={subtitle} />
+      </div>
       {children}
     </section>
   );
