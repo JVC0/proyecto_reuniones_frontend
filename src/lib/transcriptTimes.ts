@@ -77,6 +77,17 @@ export function activeTurnAt(times: (TurnTime | null)[], time: number): number {
   return active;
 }
 
+/**
+ * The line to caption at `time`: the spoken segment when it still matches the
+ * (possibly hand-corrected) transcript, otherwise the whole corrected turn.
+ */
+export function captionAt(segments: Segment[], turnText: string, time: number): string | null {
+  const segment = segments.find((s) => time >= s.start && time < s.end);
+  if (!segment) return null;
+  const piece = normalize(segment.text);
+  return piece && normalize(turnText).includes(piece) ? segment.text.trim() : turnText;
+}
+
 const plainWords = (s: string) =>
   s
     .toLowerCase()

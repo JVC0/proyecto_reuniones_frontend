@@ -214,9 +214,9 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               label="Detalle de la reunión"
               icon={<FileTextIcon size={18} />}
               title="Detalle"
-              subtitle="Audio, hablantes y transcripción"
+              subtitle={meeting.video_path ? 'Vídeo, hablantes y transcripción' : 'Audio, hablantes y transcripción'}
             >
-              <div className="flex-1 px-5 py-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+              <div className="flex-1 lg:min-h-0">
                 <MeetingDetail meeting={meeting} onSave={(patch) => save(meeting, patch)} />
               </div>
             </Panel>

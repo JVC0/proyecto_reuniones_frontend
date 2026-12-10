@@ -6,8 +6,15 @@ import MarkdownText from './MarkdownText';
 import EditableText from './EditableText';
 import SpeakerMerge from './SpeakerMerge';
 import { MergeIcon } from './Icons';
-import AudioPlayer, { type AudioPlayerHandle } from './AudioPlayer';
-import { canEdit, getAudioUrl, type Meeting, type MeetingPatch } from '../lib/meetings';
+import MediaPlayer, { type MediaPlayerHandle } from './MediaPlayer';
+import VoiceTimeline from './VoiceTimeline';
+import {
+  canEdit,
+  getAudioUrl,
+  getVideoUrl,
+  type Meeting,
+  type MeetingPatch,
+} from '../lib/meetings';
 import {
   listSpeakers,
   mergeMentions,
@@ -21,6 +28,7 @@ import {
 } from '../lib/speakers';
 import {
   activeTurnAt,
+  captionAt,
   findQuoteTurn,
   matchTurnTimes,
   parseSegments,
@@ -39,33 +47,52 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
   const text = view === 'bruto' ? meeting.texto_bruto : meeting.texto_resumido;
   const turns = parseTranscript(meeting.texto_bruto ?? '');
   const speakers = listSpeakers(turns);
-  const turnTimes = matchTurnTimes(turns, parseSegments(meeting.transcripcion));
+  const segments = parseSegments(meeting.transcripcion);
+  const turnTimes = matchTurnTimes(turns, segments);
   const hasTimes = turnTimes.some(Boolean);
   const quote = useSearchParams()[0].get('cita');
   const quoteIndex = quote ? findQuoteTurn(turns, quote) : -1;
 
-  const playerRef = useRef<AudioPlayerHandle>(null);
-  const [playback, setPlayback] = useState({ time: 0, playing: false });
+  const playerRef = useRef<MediaPlayerHandle>(null);
+  const [playback, setPlayback] = useState({ time: 0, playing: false, duration: 0 });
+  const [captionsOn, setCaptionsOn] = useState(true);
 
   const activeIndex =
     playback.playing || playback.time > 0 ? activeTurnAt(turnTimes, playback.time) : -1;
   const editable = canEdit(meeting);
-  const audioPath = meeting.audio_path;
+  // Video meetings keep both files; the video is the one to play.
+  const isVideo = !!meeting.video_path;
+  const mediaPath = meeting.video_path ?? meeting.audio_path;
 
-  const [audio, setAudio] = useState<{ path: string; url?: string; error?: string } | null>(null);
+  const [media, setMedia] = useState<{ path: string; url?: string; error?: string } | null>(null);
   useEffect(() => {
-    if (!audioPath) return;
+    if (!mediaPath) return;
     let active = true;
-    getAudioUrl(audioPath).then(
-      (url) => active && setAudio({ path: audioPath, url }),
-      (err: Error) => active && setAudio({ path: audioPath, error: err.message }),
+    (isVideo ? getVideoUrl : getAudioUrl)(mediaPath).then(
+      (url) => active && setMedia({ path: mediaPath, url }),
+      (err: Error) => active && setMedia({ path: mediaPath, error: err.message }),
     );
     return () => {
       active = false;
     };
-  }, [audioPath]);
+  }, [mediaPath, isVideo]);
 
-  const current = audio?.path === audioPath ? audio : null;
+  const current = media?.path === mediaPath ? media : null;
+  const seek = current?.url ? (s: number) => playerRef.current?.seek(s) : undefined;
+
+  const spoken = activeIndex >= 0 ? turns[activeIndex] : undefined;
+  const captionText =
+    isVideo && captionsOn && spoken ? captionAt(segments, spoken.text, playback.time) : null;
+  const caption = captionText && spoken && (
+    <p className="media-caption">
+      {spoken.speaker && (
+        <strong style={{ color: speakerColor(speakers.indexOf(spoken.speaker)) }}>
+          {spoken.speaker}
+        </strong>
+      )}
+      <span>{captionText}</span>
+    </p>
+  );
 
   const renameSpeaker = (from: string) => (to: string) =>
     onSave({
@@ -84,109 +111,144 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
     });
 
   return (
-    <div className="flex flex-col gap-4">
-      {audioPath && (
-        <section aria-label="Audio" className="sticky top-0 z-10 -mx-5 border-b lg:-top-5 border-accent/40 bg-surface px-5 py-2">
+    <div className={`flex flex-col lg:h-full lg:min-h-0 ${isVideo ? 'has-video' : ''}`}>
+      {mediaPath && (
+        // Stays put while the transcript scrolls: sticky on phones, its own row on desktop.
+        <section
+          aria-label={isVideo ? 'Vídeo' : 'Audio'}
+          className="sticky top-0 z-10 flex shrink-0 flex-col gap-2 border-b border-accent bg-surface px-4 py-3 lg:static lg:px-5"
+        >
           {current?.url ? (
-            <AudioPlayer
-              key={current.url}
-              ref={playerRef}
-              src={current.url}
-              onProgress={(time, playing) => setPlayback({ time, playing })}
-            />
-          ) : current?.error ? (
-            <p className="text-sm text-red-700">Could not load the audio: {current.error}</p>
-          ) : (
-            <p className="text-sm italic text-primary">Loading audio…</p>
-          )}
-        </section>
-      )}
-
-      {speakers.length > 0 && (
-        <section aria-label="Speakers">
-          <div className="mb-1.5 flex items-center gap-2">
-            <h3 className="flex-1 text-xs font-semibold uppercase tracking-wide text-primary">
-              Hablantes · {speakers.length}
-            </h3>
-            {editable && speakers.length >= 2 && !merging && (
-              <button
-                type="button"
-                onClick={() => setMerging(true)}
-                title="Junta hablantes que la transcripción separó por error"
-                className="flex h-9 items-center gap-1.5 rounded-xl border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark shadow-sm transition hover:bg-light active:scale-[0.98]"
-              >
-                <MergeIcon size={16} className="text-primary" />
-                Unificar hablantes
-              </button>
-            )}
-          </div>
-          <ul className="flex flex-wrap gap-2">
-            {speakers.map((name, i) => (
-              <li
-                key={i}
-                className="flex max-w-full items-center gap-2 rounded-2xl bg-background py-0.5 pl-3 pr-1 text-sm font-semibold text-dark"
-              >
-                <span
-                  aria-hidden
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: speakerColor(i) }}
+            <>
+              <MediaPlayer
+                key={current.url}
+                ref={playerRef}
+                kind={isVideo ? 'video' : 'audio'}
+                src={current.url}
+                caption={caption}
+                onProgress={(time, playing, duration) => setPlayback({ time, playing, duration })}
+              />
+              {hasTimes && speakers.length > 0 && (
+                <VoiceTimeline
+                  turns={turns}
+                  speakers={speakers}
+                  times={turnTimes}
+                  duration={playback.duration}
+                  time={playback.time}
+                  onSeek={seek}
                 />
-                {editable ? (
-                  <EditableText
-                    value={name}
-                    label={`name of ${name}`}
-                    maxLength={40}
-                    validate={(v) => validateSpeakerName(v, name, speakers)}
-                    onSave={renameSpeaker(name)}
+              )}
+              {isVideo && hasTimes && (
+                <label className="flex items-center gap-2 self-end text-xs font-medium text-dark">
+                  <input
+                    type="checkbox"
+                    checked={captionsOn}
+                    onChange={(e) => setCaptionsOn(e.target.checked)}
+                    className="size-4 accent-primary"
                   />
-                ) : (
-                  <span className="truncate py-1.5 pr-2">{name}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {merging && editable && (
-            <SpeakerMerge
-              speakers={speakers}
-              onMerge={merge}
-              onDone={() => setMerging(false)}
-            />
+                  Subtítulos
+                </label>
+              )}
+            </>
+          ) : current?.error ? (
+            <p className="text-sm text-red-700">
+              No se pudo cargar {isVideo ? 'el vídeo' : 'el audio'}: {current.error}
+            </p>
+          ) : (
+            <p className="text-sm italic text-primary">
+              Cargando {isVideo ? 'vídeo' : 'audio'}…
+            </p>
           )}
         </section>
       )}
 
-      <SegmentedControl
-        label="Text to show"
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'bruto', label: 'Texto bruto' },
-          { value: 'resumido', label: 'Texto resumido' },
-        ]}
-      />
+      <div className="flex flex-col gap-4 px-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-5">
+        {speakers.length > 0 && (
+          <section aria-label="Speakers">
+            <div className="mb-1.5 flex items-center gap-2">
+              <h3 className="flex-1 text-xs font-semibold uppercase tracking-wide text-primary">
+                Hablantes · {speakers.length}
+              </h3>
+              {editable && speakers.length >= 2 && !merging && (
+                <button
+                  type="button"
+                  onClick={() => setMerging(true)}
+                  title="Junta hablantes que la transcripción separó por error"
+                  className="flex h-9 items-center gap-1.5 rounded-xl border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark shadow-sm transition hover:bg-light active:scale-[0.98]"
+                >
+                  <MergeIcon size={16} className="text-primary" />
+                  Unificar hablantes
+                </button>
+              )}
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {speakers.map((name, i) => (
+                <li
+                  key={i}
+                  className="flex max-w-full items-center gap-2 rounded-2xl bg-background py-0.5 pl-3 pr-1 text-sm font-semibold text-dark"
+                >
+                  <span
+                    aria-hidden
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: speakerColor(i) }}
+                  />
+                  {editable ? (
+                    <EditableText
+                      value={name}
+                      label={`name of ${name}`}
+                      maxLength={40}
+                      validate={(v) => validateSpeakerName(v, name, speakers)}
+                      onSave={renameSpeaker(name)}
+                    />
+                  ) : (
+                    <span className="truncate py-1.5 pr-2">{name}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {merging && editable && (
+              <SpeakerMerge
+                speakers={speakers}
+                onMerge={merge}
+                onDone={() => setMerging(false)}
+              />
+            )}
+          </section>
+        )}
 
-      {!text?.trim() ? (
-        <p className="rounded-[14px] bg-background p-4 text-sm italic text-primary">
-          No text available yet.
-        </p>
-      ) : view === 'bruto' ? (
-        <TranscriptChat
-          text={text}
-          onEditTurn={
-            editable
-              ? (i, value) =>
-                  onSave({ texto_bruto: replaceTurnText(meeting.texto_bruto ?? '', i, value) })
-              : undefined
-          }
-          times={hasTimes ? turnTimes : undefined}
-          activeIndex={activeIndex}
-          highlightIndex={quoteIndex}
-          playing={playback.playing}
-          onSeek={current?.url ? (s) => playerRef.current?.seek(s) : undefined}
+        <SegmentedControl
+          label="Text to show"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'bruto', label: 'Texto bruto' },
+            { value: 'resumido', label: 'Texto resumido' },
+          ]}
         />
-      ) : (
-        <MarkdownText text={text} />
-      )}
+
+        {!text?.trim() ? (
+          <p className="rounded-[14px] bg-background p-4 text-sm italic text-primary">
+            No text available yet.
+          </p>
+        ) : view === 'bruto' ? (
+          <TranscriptChat
+            text={text}
+            onEditTurn={
+              editable
+                ? (i, value) =>
+                    onSave({ texto_bruto: replaceTurnText(meeting.texto_bruto ?? '', i, value) })
+                : undefined
+            }
+            times={hasTimes ? turnTimes : undefined}
+            activeIndex={activeIndex}
+            highlightIndex={quoteIndex}
+            playing={playback.playing}
+            onSeek={seek}
+          />
+        ) : (
+          <MarkdownText text={text} />
+        )}
+      </div>
     </div>
   );
 }

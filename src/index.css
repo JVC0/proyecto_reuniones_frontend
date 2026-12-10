@@ -92,7 +92,7 @@ body {
   }
 }
 
-.audio-range {
+.media-range {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
@@ -104,11 +104,11 @@ body {
   );
   cursor: pointer;
 }
-.audio-range:disabled {
+.media-range:disabled {
   cursor: default;
   opacity: 0.6;
 }
-.audio-range::-webkit-slider-thumb {
+.media-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 16px;
   height: 16px;
@@ -117,14 +117,14 @@ body {
   border: 2px solid var(--color-background);
   box-shadow: 0 1px 3px rgba(79, 65, 16, 0.35);
 }
-.audio-range::-moz-range-thumb {
+.media-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
   background: var(--color-primary);
   border: 2px solid var(--color-background);
 }
-.audio-range:focus-visible {
+.media-range:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 4px;
 }
@@ -222,4 +222,52 @@ body {
   border: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent);
   border-radius: 0.375rem 1rem 1rem 1rem;
   padding: 0.75rem 1rem;
+}
+
+.media-stage video {
+  max-height: 28dvh;
+  object-fit: contain;
+}
+
+@media (min-width: 1024px) {
+  .media-stage video {
+    max-height: 34dvh;
+  }
+}
+
+.media-stage:fullscreen video {
+  height: 100%;
+  max-height: 100%;
+}
+
+.media-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 44rem;
+  border-radius: 0.375rem;
+  background: rgb(0 0 0 / 0.78);
+  padding: 0.25rem 0.625rem;
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Speaker colours are tuned for the page, so lift them on the black caption. */
+.media-caption strong {
+  margin-right: 0.5em;
+  filter: brightness(1.8) saturate(0.8);
+}
+
+.media-stage:fullscreen .media-caption {
+  font-size: 1.25rem;
+}
+
+/* On phones the video is sticky: keep the followed line out from under it. */
+@media (max-width: 1023px) {
+  .has-video .transcript li {
+    scroll-margin-top: 45dvh;
+  }
 }

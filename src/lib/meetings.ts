@@ -2,7 +2,11 @@ import { supabase } from './supabase';
 
 export const MEETINGS_TABLE = 'Docs';
 export const AUDIO_BUCKET = 'meeting-audios';
+export const VIDEO_BUCKET = 'meeting-videos';
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
+// Matches the bucket limit. Raising it also needs the bucket and project limits raised.
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 export type MemberRole = 'owner' | 'editor' | 'viewer';
 
@@ -15,13 +19,14 @@ export interface Meeting {
   texto_resumido: string | null;
   owner_id: string;
   audio_path: string | null;
+  video_path: string | null;
   workspace_id: string | null;
   tags: string[];
   role: MemberRole;
 }
 
 const DOC_COLUMNS =
-  'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, workspace_id, tags';
+  'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, video_path, workspace_id, tags';
 
 type DocRow = Omit<Meeting, 'role'>;
 
@@ -106,13 +111,23 @@ export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Prom
   return { ...row, tags: row.tags ?? [], role: meeting.role };
 }
 
-function audioExtension(file: File): string {
+function fileExtension(file: File): string {
   const fromName = file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1];
   if (fromName) return fromName.toLowerCase();
   const sub = file.type.split('/')[1]?.split(';')[0];
   if (sub === 'mpeg') return 'mp3';
-  if (sub === 'mp4' || sub === 'x-m4a') return 'm4a';
+  if (sub === 'quicktime') return 'mov';
+  if (sub === 'mp4' || sub === 'x-m4a') return file.type.startsWith('video/') ? 'mp4' : 'm4a';
   return sub || 'webm';
+}
+
+async function uploadFile(bucket: string, file: File, label: string): Promise<string> {
+  const path = `${crypto.randomUUID()}.${fileExtension(file)}`;
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (error) throw new Error(`No se pudo subir ${label}: ${error.message}`);
+  return path;
 }
 
 export async function createMeeting(
@@ -120,35 +135,62 @@ export async function createMeeting(
   titulo: string,
   audio: File,
   workspaceId: string | null = null,
+  video: File | null = null,
 ): Promise<number> {
   if (audio.size > MAX_AUDIO_BYTES) {
-    throw new Error('The audio is larger than 50 MB.');
+    throw new Error('El audio pesa más de 50 MB.');
+  }
+  if (video && video.size > MAX_VIDEO_BYTES) {
+    throw new Error('El vídeo pesa más de 50 MB.');
   }
 
-  const path = `${crypto.randomUUID()}.${audioExtension(audio)}`;
-  const { error: uploadError } = await supabase.storage
-    .from(AUDIO_BUCKET)
-    .upload(path, audio, { contentType: audio.type || undefined, upsert: false });
-  if (uploadError) throw new Error(`Could not upload the audio: ${uploadError.message}`);
+  const uploaded: [bucket: string, path: string][] = [];
+  const discardUploads = () =>
+    Promise.all(uploaded.map(([bucket, path]) => supabase.storage.from(bucket).remove([path])));
 
-  const { data: doc, error: insertError } = await supabase
-    .from(MEETINGS_TABLE)
-    .insert({ titulo, owner_id: userId, audio_path: path, workspace_id: workspaceId })
-    .select('id')
-    .single();
-  if (insertError) {
-    await supabase.storage.from(AUDIO_BUCKET).remove([path]);
-    if (insertError.code === '23503') {
-      throw new Error('Your user profile is missing in the database. Contact the administrator.');
+  try {
+    const audioPath = await uploadFile(AUDIO_BUCKET, audio, 'el audio');
+    uploaded.push([AUDIO_BUCKET, audioPath]);
+    let videoPath: string | null = null;
+    if (video) {
+      videoPath = await uploadFile(VIDEO_BUCKET, video, 'el vídeo');
+      uploaded.push([VIDEO_BUCKET, videoPath]);
     }
-    throw new Error(insertError.message);
-  }
 
-  return (doc as { id: number }).id;
+    const { data: doc, error: insertError } = await supabase
+      .from(MEETINGS_TABLE)
+      .insert({
+        titulo,
+        owner_id: userId,
+        audio_path: audioPath,
+        video_path: videoPath,
+        workspace_id: workspaceId,
+      })
+      .select('id')
+      .single();
+    if (insertError) {
+      if (insertError.code === '23503') {
+        throw new Error('Falta tu perfil en la base de datos. Contacta con el administrador.');
+      }
+      throw new Error(insertError.message);
+    }
+    return (doc as { id: number }).id;
+  } catch (err) {
+    await discardUploads();
+    throw err;
+  }
 }
 
-export async function getAudioUrl(audioPath: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(AUDIO_BUCKET).createSignedUrl(audioPath, 600);
+// Players request ranges for as long as the page is open, so the link must outlive a long meeting.
+const MEDIA_URL_SECONDS = 6 * 60 * 60;
+
+async function signedUrl(bucket: string, path: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(path, MEDIA_URL_SECONDS);
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
+
+export const getAudioUrl = (path: string) => signedUrl(AUDIO_BUCKET, path);
+export const getVideoUrl = (path: string) => signedUrl(VIDEO_BUCKET, path);

@@ -2,11 +2,17 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import Field from './Field';
 import SubmitButton from './SubmitButton';
 import AudioRecorder from './AudioRecorder';
-import AudioPlayer from './AudioPlayer';
+import MediaPlayer from './MediaPlayer';
 import SegmentedControl from './SegmentedControl';
 import WorkspacePicker from './WorkspacePicker';
-import { TextIcon, UploadIcon } from './Icons';
-import { createMeeting, MAX_AUDIO_BYTES } from '../lib/meetings';
+import { TextIcon, UploadIcon, VideoIcon } from './Icons';
+import {
+  createMeeting,
+  MAX_AUDIO_BYTES,
+  MAX_VIDEO_BYTES,
+  VIDEO_TYPES,
+} from '../lib/meetings';
+import { extractAudio } from '../lib/videoToAudio';
 import { processMeeting } from '../lib/backend';
 import { canWriteTo } from '../lib/workspaces';
 import { useWorkspaces } from '../lib/workspacesContext';
@@ -18,10 +24,14 @@ interface NewMeetingFormProps {
   defaultWorkspaceId?: string | null;
 }
 
-type Mode = 'upload' | 'record';
+type Mode = 'upload' | 'video' | 'record';
 
-interface AudioSelection {
+interface Selection {
+  /** The audio that gets transcribed. */
   file: File;
+  /** Set when the audio was taken from a video. */
+  video?: File;
+  /** Preview of what was picked: the video if there is one. */
   url: string;
 }
 
@@ -37,21 +47,26 @@ export default function NewMeetingForm({
   );
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<Mode>('upload');
-  const [audio, setAudio] = useState<AudioSelection | null>(null);
+  const [audio, setAudio] = useState<Selection | null>(null);
+  const [extracting, setExtracting] = useState<{ name: string; progress: number } | null>(null);
+  const extractionRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; audio?: string }>({});
   const [submitting, setSubmitting] = useState(false);
-  const audioRef = useRef<AudioSelection | null>(null);
+  const audioRef = useRef<Selection | null>(null);
 
   useEffect(() => {
     return () => {
+      extractionRef.current?.abort();
       if (audioRef.current) URL.revokeObjectURL(audioRef.current.url);
     };
   }, []);
 
-  function replaceAudio(file: File | null) {
+  function replaceAudio(file: File | null, video?: File) {
+    extractionRef.current?.abort();
+    setExtracting(null);
     if (audioRef.current) URL.revokeObjectURL(audioRef.current.url);
-    const next = file ? { file, url: URL.createObjectURL(file) } : null;
+    const next = file ? { file, video, url: URL.createObjectURL(video ?? file) } : null;
     audioRef.current = next;
     setAudio(next);
     if (file) setErrors((e) => ({ ...e, audio: undefined }));
@@ -60,34 +75,67 @@ export default function NewMeetingForm({
   function handleFile(file: File | undefined) {
     if (!file) return;
     if (file.type && !file.type.startsWith('audio/')) {
-      setErrors((e) => ({ ...e, audio: 'That file is not an audio file.' }));
+      setErrors((e) => ({ ...e, audio: 'Ese archivo no es de audio.' }));
       return;
     }
     if (file.size > MAX_AUDIO_BYTES) {
-      setErrors((e) => ({ ...e, audio: 'The audio must be 50 MB or smaller.' }));
+      setErrors((e) => ({ ...e, audio: 'El audio debe pesar 50 MB o menos.' }));
       return;
     }
     replaceAudio(file);
   }
 
+  async function handleVideo(video: File | undefined) {
+    if (!video) return;
+    const fail = (message: string) => setErrors((e) => ({ ...e, audio: message }));
+    replaceAudio(null);
+    if (!VIDEO_TYPES.includes(video.type)) return fail('Usa un vídeo MP4, WebM o MOV.');
+    if (video.size > MAX_VIDEO_BYTES) return fail('El vídeo debe pesar 50 MB o menos.');
+
+    const controller = new AbortController();
+    extractionRef.current = controller;
+    setErrors((e) => ({ ...e, audio: undefined }));
+    setExtracting({ name: video.name, progress: 0 });
+    try {
+      const extracted = await extractAudio(
+        video,
+        (progress) => !controller.signal.aborted && setExtracting({ name: video.name, progress }),
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (extracted.size > MAX_AUDIO_BYTES) throw new Error('El audio extraído pesa más de 50 MB.');
+      replaceAudio(extracted, video);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setExtracting(null);
+      fail(err instanceof Error ? err.message : 'No se pudo sacar el audio del vídeo.');
+    }
+  }
+
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!title.trim()) next.title = 'Enter a title.';
-    if (!audio) next.audio = 'Upload or record an audio.';
+    if (!title.trim()) next.title = 'Escribe un título.';
+    if (!audio) next.audio = 'Sube un audio o un vídeo, o graba la reunión.';
     setErrors(next);
     if (next.title || next.audio || !audio) return;
 
     setSubmitting(true);
     try {
-      const meetingId = await createMeeting(userId, title.trim(), audio.file, workspaceId || null);
-      notify('Meeting saved. The transcription will appear when it is ready.');
+      const meetingId = await createMeeting(
+        userId,
+        title.trim(),
+        audio.file,
+        workspaceId || null,
+        audio.video ?? null,
+      );
+      notify('Reunión guardada. La transcripción aparecerá cuando esté lista.');
       onSubmitted();
       processMeeting(meetingId).catch((err) =>
-        notify(err instanceof Error ? err.message : 'Could not reach the backend.'),
+        notify(err instanceof Error ? err.message : 'No se pudo contactar con el servidor.'),
       );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not send the meeting.');
+      notify(err instanceof Error ? err.message : 'No se pudo enviar la reunión.');
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +144,7 @@ export default function NewMeetingForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <Field
-        label="Title"
+        label="Título"
         icon={TextIcon}
         value={title}
         onChange={(v) => {
@@ -117,62 +165,112 @@ export default function NewMeetingForm({
 
       <div className="flex flex-col gap-3">
         <SegmentedControl
-          label="Audio source"
+          label="Origen de la reunión"
           value={mode}
-          onChange={setMode}
+          onChange={(next) => {
+            // A half-processed video must not land in another tab.
+            if (extracting) replaceAudio(null);
+            setMode(next);
+          }}
           disabled={recording || submitting}
           options={[
-            { value: 'upload', label: 'Upload audio' },
-            { value: 'record', label: 'Record audio' },
+            { value: 'upload', label: 'Subir audio' },
+            { value: 'video', label: 'Subir vídeo' },
+            { value: 'record', label: 'Grabar' },
           ]}
         />
 
-        {mode === 'upload' ? (
-          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[14px] border border-dashed border-primary/60 bg-background px-4 py-6 text-center text-dark active:bg-accent/30">
-            <UploadIcon size={30} className="text-primary" />
-            <span className="text-sm font-semibold">Choose an audio file</span>
-            <span className="text-xs text-primary">MP3, WAV, M4A, WEBM…</span>
-            <input
-              type="file"
-              accept="audio/*"
-              className="sr-only"
-              onChange={(e) => {
-                handleFile(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-          </label>
-        ) : (
+        {mode === 'record' ? (
           <AudioRecorder
             onRecorded={replaceAudio}
             onRecordingChange={setRecording}
             onError={notify}
           />
+        ) : (
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-primary/60 bg-background px-4 py-6 text-center text-dark focus-within:outline-2 focus-within:outline-primary active:bg-accent/30">
+            {mode === 'video' ? (
+              <VideoIcon size={30} className="text-primary" />
+            ) : (
+              <UploadIcon size={30} className="text-primary" />
+            )}
+            <span className="text-sm font-semibold">
+              {mode === 'video' ? 'Elegir un vídeo' : 'Elegir un audio'}
+            </span>
+            <span className="text-xs text-primary">
+              {mode === 'video'
+                ? 'MP4, WebM o MOV, hasta 50 MB. El audio se extrae en tu navegador.'
+                : 'MP3, WAV, M4A o WebM, hasta 50 MB.'}
+            </span>
+            <input
+              key={mode}
+              type="file"
+              accept={mode === 'video' ? VIDEO_TYPES.join(',') : 'audio/*'}
+              disabled={submitting}
+              className="sr-only"
+              onChange={(e) => {
+                const picked = e.target.files?.[0];
+                if (mode === 'video') void handleVideo(picked);
+                else handleFile(picked);
+                e.target.value = '';
+              }}
+            />
+          </label>
         )}
 
-        {audio && !recording && (
-          <div className="rounded-[14px] bg-background p-3">
+        {extracting && (
+          <div className="rounded-lg bg-background p-3" role="status">
             <div className="mb-2 flex items-center gap-2">
-              <p className="flex-1 truncate text-sm text-dark" title={audio.file.name}>
-                {audio.file.name}
+              <p className="min-w-0 flex-1 truncate text-sm text-dark">
+                Extrayendo el audio de {extracting.name}
               </p>
               <button
                 type="button"
                 onClick={() => replaceAudio(null)}
-                className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-primary active:bg-accent/40"
+                className="shrink-0 rounded-md px-3 py-1 text-sm font-semibold text-primary hover:bg-light"
               >
-                Remove
+                Cancelar
               </button>
             </div>
-            <AudioPlayer key={audio.url} src={audio.url} />
+            <progress value={extracting.progress} max={1} className="h-1.5 w-full accent-primary" />
           </div>
         )}
 
-        {errors.audio && <p className="pl-4 text-xs text-red-700">{errors.audio}</p>}
+        {audio && !recording && (
+          <div className="rounded-lg bg-background p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <p
+                className="flex-1 truncate text-sm text-dark"
+                title={(audio.video ?? audio.file).name}
+              >
+                {(audio.video ?? audio.file).name}
+              </p>
+              <button
+                type="button"
+                onClick={() => replaceAudio(null)}
+                className="shrink-0 rounded-md px-3 py-1 text-sm font-semibold text-primary hover:bg-light"
+              >
+                Quitar
+              </button>
+            </div>
+            <MediaPlayer key={audio.url} kind={audio.video ? 'video' : 'audio'} src={audio.url} />
+            {audio.video && (
+              <p className="mt-2 text-xs text-primary">
+                Audio extraído: {(audio.file.size / 1024 / 1024).toFixed(1)} MB. Se envían el vídeo y
+                el audio.
+              </p>
+            )}
+          </div>
+        )}
+
+        {errors.audio && (
+          <p role="alert" className="pl-1 text-xs text-red-700">
+            {errors.audio}
+          </p>
+        )}
       </div>
 
-      <SubmitButton loading={submitting} disabled={recording}>
-        Submit
+      <SubmitButton loading={submitting} disabled={recording || !!extracting}>
+        Guardar reunión
       </SubmitButton>
     </form>
   );
