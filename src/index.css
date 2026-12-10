@@ -5,16 +5,16 @@
 @theme {
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", sans-serif;
-  --color-primary: #3d3ab8;
-  --color-dark: #181a3a;
-  --color-accent: #cbcce6;
-  --color-light: #e6e6f7;
-  --color-background: #f3f3f9;
+  --color-primary: #96286e;
+  --color-dark: #2e1229;
+  --color-accent: #e6c6dc;
+  --color-light: #f6e4ef;
+  --color-background: #fbf5f9;
   --color-surface: #ffffff;
   --color-on-primary: #ffffff;
-  --color-on-accent: #181a3a;
-  --color-chrome: #e7e8f3;
-  --color-on-chrome: #181a3a;
+  --color-on-accent: #2e1229;
+  --color-chrome: #36132e;
+  --color-on-chrome: #fbeaf4;
 }
 
 :root[data-theme="light"] {
@@ -152,8 +152,8 @@ body {
 :root {
   --t-bg: transparent;
   --t-bubble: var(--color-surface);
-  --t-text: #1f2133;
-  --t-muted: #5a5c7a;
+  --t-text: #2a1c27;
+  --t-muted: #6b5666;
   --t-border: var(--color-accent);
   --t-accent: var(--color-accent);
   --t-on-accent: #2b2b2b;
@@ -256,7 +256,6 @@ body {
 }
 
 .media-stage:fullscreen video {
-  height: 100%;
   max-height: 100%;
 }
 
@@ -290,4 +289,32 @@ body {
   .has-video .transcript li {
     scroll-margin-top: 45dvh;
   }
+}
+
+.media-stage:fullscreen {
+  flex-direction: column;
+}
+
+.media-stage:fullscreen video {
+  flex: 1;
+  min-height: 0;
+}
+
+.video-controls .media-range {
+  background: linear-gradient(
+    to right,
+    #fff var(--progress, 0%),
+    rgb(255 255 255 / 0.3) var(--progress, 0%)
+  );
+}
+.video-controls .media-range::-webkit-slider-thumb {
+  background: #fff;
+  border-color: #000;
+}
+.video-controls .media-range::-moz-range-thumb {
+  background: #fff;
+  border-color: #000;
+}
+.video-controls .media-range:focus-visible {
+  outline-color: #fff;
 }

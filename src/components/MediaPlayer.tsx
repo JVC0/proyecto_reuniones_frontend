@@ -108,13 +108,19 @@ export default function MediaPlayer({
 
   const progress = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
 
+  const video = kind === 'video';
+
   const controls = (
-    <div className="flex items-center gap-3">
+    <div
+      className={`flex items-center gap-3 ${video ? 'video-controls w-full shrink-0 px-3 py-1.5 text-white' : ''}`}
+    >
       <button
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Pausar' : 'Reproducir'}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition active:scale-95"
+        className={`flex shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
+          video ? 'size-9 hover:bg-white/15' : 'size-11 bg-primary text-on-primary'
+        }`}
       >
         {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} className="translate-x-px" />}
       </button>
@@ -134,11 +140,11 @@ export default function MediaPlayer({
         className="media-range min-w-0 flex-1"
         style={{ ['--progress' as string]: `${progress}%` }}
       />
-      <span className="shrink-0 text-xs font-semibold tabular-nums text-dark">
+      <span className={`shrink-0 text-xs font-semibold tabular-nums ${video ? '' : 'text-dark'}`}>
         {formatClock(time)} / {formatClock(duration)}
       </span>
       {actions}
-      {kind === 'video' && (
+      {video && (
         <button
           type="button"
           // The whole stage goes fullscreen so the captions come along.
@@ -150,7 +156,7 @@ export default function MediaPlayer({
           }}
           aria-label="Pantalla completa"
           title="Pantalla completa"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-dark hover:bg-light"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-white/15"
         >
           <ExpandIcon size={18} />
         </button>
@@ -160,22 +166,24 @@ export default function MediaPlayer({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      {kind === 'video' ? (
-        <div
-          ref={stageRef}
-          className="media-stage relative flex items-center justify-center overflow-hidden rounded-lg bg-black"
-        >
-          <video ref={mediaRef} {...events} playsInline onClick={toggle} className="w-full" />
-          {caption && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
-              {caption}
-            </div>
-          )}
+      {video ? (
+        <div ref={stageRef} className="media-stage flex flex-col overflow-hidden rounded-lg bg-black">
+          <div className="relative flex min-h-0 items-center justify-center">
+            <video ref={mediaRef} {...events} playsInline onClick={toggle} className="w-full" />
+            {caption && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
+                {caption}
+              </div>
+            )}
+          </div>
+          {controls}
         </div>
       ) : (
-        <audio ref={mediaRef as Ref<HTMLAudioElement>} {...events} />
+        <>
+          <audio ref={mediaRef as Ref<HTMLAudioElement>} {...events} />
+          {controls}
+        </>
       )}
-      {controls}
     </div>
   );
 }
