@@ -246,29 +246,6 @@ export default function MeetingDetail({ meeting, onSave, onTranscribe }: Meeting
           </section>
         )}
 
-      {editable && meeting.audio_path && !!meeting.texto_bruto?.trim() && (
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {transcribeError && (
-            <p role="alert" className="text-sm text-red-700">
-              {transcribeError}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('Se sustituirá el texto actual, incluidos los cambios que hayas hecho.')) {
-                void transcribe();
-              }
-            }}
-            disabled={transcribing}
-            className="flex h-9 items-center gap-2 rounded-lg border border-accent px-3 text-sm font-semibold text-primary hover:border-primary disabled:opacity-60"
-          >
-            {transcribing && <Spinner className="size-4 text-primary" />}
-            {transcribing ? 'Transcribiendo…' : 'Volver a transcribir'}
-          </button>
-        </div>
-      )}
-
         <SegmentedControl
           label="Texto que se muestra"
           value={view}
