@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import {
   ChevronRightIcon,
-  PlusIcon,
   RefreshIcon,
   TagIcon,
 } from '../components/Icons';
@@ -75,30 +74,24 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
             </li>
           ))}
           {hidden > 0 && (
-            <li className="px-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-label={`Ver ${hidden} ${hidden === 1 ? 'reunión más' : 'reuniones más'}`}
-                title={`${hidden} ${hidden === 1 ? 'reunión más' : 'reuniones más'}`}
-                className="flex h-7 items-center gap-1 rounded-full bg-accent/60 px-2.5 text-xs font-semibold text-dark transition hover:bg-accent"
-              >
-                <PlusIcon size={14} />
-                {hidden}
-              </button>
+            <li className="px-2 py-1 text-xs text-primary">
+              y {hidden} {hidden === 1 ? 'reunión más' : 'reuniones más'}
             </li>
           )}
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-auto flex h-9 items-center gap-1 self-start rounded-lg px-2 pt-2 text-sm font-semibold text-primary transition hover:bg-accent/30"
-      >
-        Más detalles
-        <ChevronRightIcon size={16} />
-      </button>
+      {/* The wrapper pins the button to the bottom of cards of different heights. */}
+      <div className="mt-auto pt-4">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-accent text-sm font-semibold text-primary transition hover:border-primary hover:bg-light"
+        >
+          Más detalles
+          <ChevronRightIcon size={16} />
+        </button>
+      </div>
 
       {open && (
         <Modal title={theme.name} onClose={closeModal} size="lg">
