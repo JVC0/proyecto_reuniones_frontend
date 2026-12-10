@@ -61,8 +61,9 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
     playback.playing || playback.time > 0 ? activeTurnAt(turnTimes, playback.time) : -1;
   const editable = canEdit(meeting);
   // Video meetings keep both files; the video is the one to play.
-  const isVideo = !!meeting.video_path;
-  const mediaPath = meeting.video_path ?? meeting.audio_path;
+  const [videoFailed, setVideoFailed] = useState(false);
+  const isVideo = !!meeting.video_path && !videoFailed;
+  const mediaPath = isVideo ? meeting.video_path : meeting.audio_path;
 
   const [media, setMedia] = useState<{ path: string; url?: string; error?: string } | null>(null);
   useEffect(() => {
@@ -112,6 +113,11 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
 
   return (
     <div className={`flex flex-col lg:h-full lg:min-h-0 ${isVideo ? 'has-video' : ''}`}>
+      {videoFailed && (
+        <p role="status" className="px-4 pt-3 text-sm text-dark lg:px-5">
+          Este navegador no puede mostrar el vídeo, así que se reproduce solo el audio.
+        </p>
+      )}
       {mediaPath && (
         // Stays put while the transcript scrolls: sticky on phones, its own row on desktop.
         <section
@@ -143,6 +149,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
                     </button>
                   )
                 }
+                onError={isVideo && meeting.audio_path ? () => setVideoFailed(true) : undefined}
                 onProgress={(time, playing, duration) => setPlayback({ time, playing, duration })}
               />
               {hasTimes && speakers.length > 0 && (
@@ -234,7 +241,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
 
         {!text?.trim() ? (
           <p className="rounded-lg bg-background p-4 text-sm italic text-primary">
-            No text available yet.
+            Todavía no hay texto.
           </p>
         ) : view === 'bruto' ? (
           <TranscriptChat

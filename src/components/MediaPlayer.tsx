@@ -16,6 +16,7 @@ interface MediaPlayerProps {
   className?: string;
   ref?: Ref<MediaPlayerHandle>;
   onProgress?: (seconds: number, playing: boolean, duration: number) => void;
+  /** The file can't be played, or it is a video whose picture can't be decoded. */
   onError?: () => void;
 }
 
@@ -61,6 +62,8 @@ export default function MediaPlayer({
   const onLoadedMetadata = () => {
     const media = mediaRef.current;
     if (!media) return;
+    // Unsupported video codecs (HEVC in some browsers) load as sound only, without an error.
+    if (kind === 'video' && !media.videoWidth) onError?.();
     if (media.duration === Infinity) {
       const fix = () => {
         media.removeEventListener('timeupdate', fix);
