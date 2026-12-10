@@ -56,7 +56,7 @@ export default function TagFilter({ options, selected, onToggle, onClear }: TagF
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-11 w-full items-center gap-2 rounded-[14px] border px-3 text-sm sm:w-auto sm:max-w-52 ${
+        className={`flex h-11 w-full items-center gap-2 rounded-lg border px-3 text-sm sm:w-auto sm:max-w-52 ${
           selected.length
             ? 'border-2 border-primary bg-light font-semibold text-dark'
             : 'border-accent bg-background text-dark'

@@ -69,7 +69,7 @@ export default function AddMeetingsDialog({
 
   if (candidates.length === 0) {
     return (
-      <p className="rounded-[14px] bg-background p-4 text-sm text-primary">
+      <p className="rounded-lg bg-background p-4 text-sm text-primary">
         No tienes otras reuniones para añadir. Solo puedes añadir reuniones que hayas creado tú.
       </p>
     );
@@ -93,7 +93,7 @@ export default function AddMeetingsDialog({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar por título…"
-          className="h-11 w-full rounded-[14px] border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
+          className="h-11 w-full rounded-lg border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
         />
       </label>
 
@@ -107,7 +107,7 @@ export default function AddMeetingsDialog({
           return (
             <li key={m.id}>
               <label
-                className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 transition ${
+                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
                   checked
                     ? 'border-primary bg-light'
                     : 'border-accent/70 bg-background hover:bg-light/60'
@@ -151,7 +151,7 @@ export default function AddMeetingsDialog({
         type="button"
         onClick={add}
         disabled={selected.size === 0 || saving}
-        className="flex h-12 items-center justify-center rounded-[14px] bg-primary px-5 text-base font-semibold text-on-primary shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+        className="flex h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-semibold text-on-primary shadow-sm transition active:scale-[0.98] disabled:opacity-50"
       >
         {saving ? (
           <Spinner className="size-5 text-on-primary" />

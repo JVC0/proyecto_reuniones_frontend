@@ -77,7 +77,7 @@ export default function FilterSelect<T extends string>({
         aria-activedescendant={open ? `${listId}-${highlight}` : undefined}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`flex h-11 w-full items-center gap-2 rounded-[14px] border px-3 text-sm text-dark sm:w-auto ${
+        className={`flex h-11 w-full items-center gap-2 rounded-lg border px-3 text-sm text-dark sm:w-auto ${
           active ? 'border-2 border-primary bg-light font-semibold' : 'border-accent bg-background'
         }`}
       >

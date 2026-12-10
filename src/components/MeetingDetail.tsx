@@ -126,6 +126,23 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
                 kind={isVideo ? 'video' : 'audio'}
                 src={current.url}
                 caption={caption}
+                actions={
+                  isVideo &&
+                  hasTimes && (
+                    <button
+                      type="button"
+                      aria-pressed={captionsOn}
+                      onClick={() => setCaptionsOn((on) => !on)}
+                      title="Subtítulos"
+                      aria-label="Subtítulos"
+                      className={`flex h-9 shrink-0 items-center rounded-lg px-2 text-xs font-bold ${
+                        captionsOn ? 'marker' : 'text-dark hover:bg-light'
+                      }`}
+                    >
+                      CC
+                    </button>
+                  )
+                }
                 onProgress={(time, playing, duration) => setPlayback({ time, playing, duration })}
               />
               {hasTimes && speakers.length > 0 && (
@@ -137,17 +154,6 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
                   time={playback.time}
                   onSeek={seek}
                 />
-              )}
-              {isVideo && hasTimes && (
-                <label className="flex items-center gap-2 self-end text-xs font-medium text-dark">
-                  <input
-                    type="checkbox"
-                    checked={captionsOn}
-                    onChange={(e) => setCaptionsOn(e.target.checked)}
-                    className="size-4 accent-primary"
-                  />
-                  Subtítulos
-                </label>
               )}
             </>
           ) : current?.error ? (
@@ -166,7 +172,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
         {speakers.length > 0 && (
           <section aria-label="Speakers">
             <div className="mb-1.5 flex items-center gap-2">
-              <h3 className="flex-1 text-xs font-semibold uppercase tracking-wide text-primary">
+              <h3 className="flex-1 text-xs font-semibold text-primary">
                 Hablantes · {speakers.length}
               </h3>
               {editable && speakers.length >= 2 && !merging && (
@@ -185,7 +191,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
               {speakers.map((name, i) => (
                 <li
                   key={i}
-                  className="flex max-w-full items-center gap-2 rounded-2xl bg-background py-0.5 pl-3 pr-1 text-sm font-semibold text-dark"
+                  className="flex max-w-full items-center gap-2 rounded-xl bg-background py-0.5 pl-3 pr-1 text-sm font-semibold text-dark"
                 >
                   <span
                     aria-hidden
@@ -227,7 +233,7 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
         />
 
         {!text?.trim() ? (
-          <p className="rounded-[14px] bg-background p-4 text-sm italic text-primary">
+          <p className="rounded-lg bg-background p-4 text-sm italic text-primary">
             No text available yet.
           </p>
         ) : view === 'bruto' ? (

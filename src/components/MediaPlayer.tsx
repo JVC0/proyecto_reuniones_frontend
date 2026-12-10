@@ -11,6 +11,8 @@ interface MediaPlayerProps {
   kind?: 'audio' | 'video';
   /** Drawn over the picture; only used for video. */
   caption?: ReactNode;
+  /** Extra buttons at the end of the control bar. */
+  actions?: ReactNode;
   className?: string;
   ref?: Ref<MediaPlayerHandle>;
   onProgress?: (seconds: number, playing: boolean, duration: number) => void;
@@ -21,6 +23,7 @@ export default function MediaPlayer({
   src,
   kind = 'audio',
   caption,
+  actions,
   className = '',
   ref,
   onProgress,
@@ -131,6 +134,7 @@ export default function MediaPlayer({
       <span className="shrink-0 text-xs font-semibold tabular-nums text-dark">
         {formatClock(time)} / {formatClock(duration)}
       </span>
+      {actions}
       {kind === 'video' && (
         <button
           type="button"

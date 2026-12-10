@@ -376,7 +376,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
           const end = e.currentTarget.value.length;
           e.currentTarget.setSelectionRange(end, end);
         }}
-        className="min-h-24 w-full resize-y rounded-[14px] border border-l-[3px] border-(--t-border) border-l-(--spk) bg-(--t-bubble) px-3.5 py-2 text-base leading-[1.45] text-(--t-text) outline-none field-sizing-content focus:ring-2 focus:ring-(--t-accent)"
+        className="min-h-24 w-full resize-y rounded-lg border border-l-[3px] border-(--t-border) border-l-(--spk) bg-(--t-bubble) px-3.5 py-2 text-base leading-[1.45] text-(--t-text) outline-none field-sizing-content focus:ring-2 focus:ring-(--t-accent)"
       />
       {error && (
         <p role="alert" className="px-2 text-xs text-red-700">

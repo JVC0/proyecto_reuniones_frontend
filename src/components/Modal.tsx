@@ -37,7 +37,7 @@ export default function Modal({ title, onClose, children, size = 'md' }: ModalPr
         aria-modal="true"
         aria-labelledby="modal-title"
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[90dvh] w-full flex-col ${WIDTHS[size]} sm:max-h-[85dvh] rounded-t-3xl bg-light shadow-[0_8px_20px_rgba(79,65,16,0.25)] sm:rounded-3xl`}
+        className={`flex max-h-[90dvh] w-full flex-col ${WIDTHS[size]} sm:max-h-[85dvh] rounded-t-xl bg-surface shadow-2xl sm:rounded-xl`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex items-center gap-2 border-b border-accent py-2 pl-5 pr-2">
@@ -46,7 +46,7 @@ export default function Modal({ title, onClose, children, size = 'md' }: ModalPr
           </h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label="Cerrar"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40"
           >

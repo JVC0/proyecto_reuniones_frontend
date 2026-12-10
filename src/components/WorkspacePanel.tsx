@@ -28,19 +28,19 @@ export function WorkspacePanel({
   return (
     <section
       aria-labelledby={id}
-      className="mt-6 rounded-[28px] border border-accent bg-surface p-4 shadow-sm first:mt-0 sm:p-5"
+      className="mt-8 first:mt-0"
     >
-      <div className="mb-4 flex items-center gap-2 border-b border-accent/60 pb-3">
+      <div className="mb-3 flex items-center gap-2">
         {hideTitle ? (
           <h2 id={id} className="sr-only">
             {title}
           </h2>
         ) : (
           <>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
+            <span className="shrink-0 text-primary">
               <Icon size={18} />
             </span>
-            <h2 id={id} className="min-w-0 flex-1 truncate text-lg font-bold text-dark">
+            <h2 id={id} className="min-w-0 flex-1 truncate text-xl font-bold text-dark">
               <Link to={href} className="hover:underline">
                 {title}
               </Link>
@@ -73,7 +73,7 @@ export function PanelMoreLink({
   return (
     <Link
       to={href}
-      className={`${display} mt-4 h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent px-3 text-sm font-semibold text-primary transition hover:border-primary hover:bg-light`}
+      className={`${display} mt-4 h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent px-3 text-sm font-semibold text-primary transition hover:border-primary hover:bg-light`}
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
         <PlusIcon size={18} />

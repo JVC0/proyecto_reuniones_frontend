@@ -52,7 +52,7 @@ export default function WorkspaceSettings({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Nombre</p>
+        <p className="mb-1 text-xs font-semibold text-primary">Nombre</p>
         {isOwner ? (
           <p className="text-lg font-bold text-dark">
             <EditableText
@@ -87,7 +87,7 @@ export default function WorkspaceSettings({
                 type="button"
                 onClick={() => setConfirming(false)}
                 disabled={busy}
-                className="h-10 flex-1 rounded-[10px] border border-accent text-sm font-semibold text-dark"
+                className="h-10 flex-1 rounded-md border border-accent text-sm font-semibold text-dark"
               >
                 Cancelar
               </button>
@@ -95,7 +95,7 @@ export default function WorkspaceSettings({
                 type="button"
                 onClick={leaveOrDelete}
                 disabled={busy}
-                className="flex h-10 flex-1 items-center justify-center rounded-[10px] bg-red-700 text-sm font-semibold text-white disabled:opacity-60"
+                className="flex h-10 flex-1 items-center justify-center rounded-md bg-red-700 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {busy ? <Spinner className="text-white" /> : isOwner ? 'Eliminar' : 'Salir'}
               </button>
@@ -105,7 +105,7 @@ export default function WorkspaceSettings({
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold text-red-700 active:bg-red-50"
+            className="flex h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold text-red-700 active:bg-red-50"
           >
             {isOwner ? <TrashIcon size={18} /> : <LogoutIcon size={18} />}
             {isOwner ? 'Eliminar espacio' : 'Salir del espacio'}

@@ -47,7 +47,7 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
 
   return (
     <article
-      className={`${className} flex-col rounded-3xl bg-light p-5 shadow-[0_8px_20px_rgba(79,65,16,0.12)]`}
+      className={`${className} flex-col rounded-xl bg-surface p-5 border border-accent`}
     >
       <div className="flex items-start gap-3">
         <h3 className="min-w-0 flex-1 wrap-break-word text-lg font-bold text-dark">{theme.name}</h3>
@@ -118,7 +118,7 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
       {theme.description && (
         <section>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+          <h3 className="mb-1.5 text-xs font-semibold text-primary">
             Descripción
           </h3>
           <p className="text-base leading-relaxed text-dark">{theme.description}</p>
@@ -127,12 +127,12 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
       {theme.meetings.length > 0 && (
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
+          <h3 className="mb-2 text-xs font-semibold text-primary">
             Dónde se menciona
           </h3>
           <ul className="flex flex-col gap-3">
             {theme.meetings.map((m) => (
-              <li key={m.id} className="rounded-2xl border border-accent/70 bg-background p-3">
+              <li key={m.id} className="rounded-xl border border-accent/70 bg-background p-3">
                 <Link
                   to={meetingLink(m.id, m.evidence[0])}
                   className="flex items-baseline gap-2 rounded-lg px-1 text-dark hover:underline"
@@ -233,7 +233,7 @@ function WorkspaceThemes({
       {state.status === 'ready' && state.backendError && (
         <div
           role="status"
-          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-accent bg-background px-4 py-3 text-sm text-dark"
+          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-accent bg-background px-4 py-3 text-sm text-dark"
         >
           <p className="min-w-0 flex-1">
             No se pudo conectar con el servidor. Se muestran los temas guardados; los de
@@ -257,13 +257,13 @@ function WorkspaceThemes({
       )}
 
       {state.status === 'error' && (
-        <div className="rounded-3xl bg-light p-6 text-center">
+        <div className="rounded-xl bg-light p-6 text-center">
           <p className="text-dark">No se pudieron cargar los temas.</p>
           <p className="mt-1 text-sm text-red-700">{state.message}</p>
           <button
             type="button"
             onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+            className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
           >
             Reintentar
           </button>
@@ -271,7 +271,7 @@ function WorkspaceThemes({
       )}
 
       {state.status === 'ready' && state.themes.length === 0 && (
-        <div className="rounded-3xl bg-light p-6 text-center">
+        <div className="rounded-xl bg-light p-6 text-center">
           <p className="font-semibold text-dark">Sin temas recurrentes</p>
           <p className="mt-1 text-sm text-primary">
             Aquí aparecerán los temas que se repitan en al menos 2 reuniones de este espacio.
@@ -408,7 +408,7 @@ export default function ThemesPage() {
             onChange={(e) =>
               setSearchParams(e.target.value ? { ws: e.target.value } : {}, { replace: true })
             }
-            className="mt-5 h-11 w-full rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:w-72"
+            className="mt-5 h-11 w-full rounded-lg border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:w-72"
           >
             <option value="">Todos los espacios</option>
             {workspaces.map((ws) => (
@@ -426,7 +426,7 @@ export default function ThemesPage() {
         )}
 
         {loaded && workspaces.length === 0 && (
-          <div className="mt-6 rounded-3xl bg-light p-8 text-center">
+          <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no tienes espacios de trabajo</p>
             <p className="mt-1 text-sm text-primary">
@@ -436,7 +436,7 @@ export default function ThemesPage() {
         )}
 
         {loaded && workspaces.length > 0 && countsReady && shown.length === 0 && (
-          <div className="mt-6 rounded-3xl bg-light p-8 text-center">
+          <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no hay suficientes reuniones</p>
             <p className="mt-1 text-sm text-primary">

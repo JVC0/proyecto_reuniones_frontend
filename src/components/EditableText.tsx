@@ -96,7 +96,7 @@ export default function EditableText({
             setError(null);
           }}
           onKeyDown={onKeyDown}
-          className="h-10 min-w-0 flex-1 rounded-[10px] border-[1.5px] border-primary bg-background px-3 text-base font-normal text-dark outline-none focus:ring-2 focus:ring-accent"
+          className="h-10 min-w-0 flex-1 rounded-md border-[1.5px] border-primary bg-background px-3 text-base font-normal text-dark outline-none focus:ring-2 focus:ring-accent"
         />
         <button
           type="button"

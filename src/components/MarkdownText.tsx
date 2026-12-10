@@ -39,7 +39,7 @@ const components: Components = {
 
 export default function MarkdownText({ text }: { text: string }) {
   return (
-    <div className="wrap-break-word rounded-[14px] bg-background p-4 text-[15px] leading-relaxed text-dark">
+    <div className="wrap-break-word rounded-lg bg-background p-4 text-[15px] leading-relaxed text-dark">
       <Markdown remarkPlugins={[remarkGfm]} components={components}>
         {text}
       </Markdown>

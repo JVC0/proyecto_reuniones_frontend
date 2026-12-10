@@ -41,11 +41,11 @@ export default function ThemePicker() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-on-chrome/75 transition hover:bg-white/5 hover:text-on-chrome"
+        className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-on-chrome/75 transition hover:bg-on-chrome/8 hover:text-on-chrome"
       >
         <PaletteIcon size={18} />
         <span className="flex-1 text-left">Tema</span>
-        <span className="text-xs text-on-chrome/50">{current.label}</span>
+        <span className="text-xs text-on-chrome/65">{current.label}</span>
       </button>
 
       {open && (

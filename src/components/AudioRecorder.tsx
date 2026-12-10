@@ -94,14 +94,14 @@ export default function AudioRecorder({
 
   if (!supported) {
     return (
-      <p className="rounded-[14px] border border-accent bg-background p-4 text-sm text-dark">
+      <p className="rounded-lg border border-accent bg-background p-4 text-sm text-dark">
         This browser can't record audio. Upload a file instead.
       </p>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-primary/60 bg-background px-4 py-6">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-primary/60 bg-background px-4 py-6">
       <button
         type="button"
         onClick={recording ? stop : start}

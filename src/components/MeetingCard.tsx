@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ChevronRightIcon, ClockIcon, FolderIcon, UsersIcon } from './Icons';
+import { FolderIcon, MicIcon, UsersIcon, VideoIcon } from './Icons';
 import { meetingTitle, type Meeting } from '../lib/meetings';
 import { formatDate } from '../lib/format';
 import { ROLE_LABEL } from '../lib/workspaces';
@@ -19,75 +19,68 @@ export default function MeetingCard({
 }: MeetingCardProps) {
   const transcribed = !!meeting.texto_bruto?.trim();
 
+  const date = new Date(meeting.created_at);
+
   return (
     <article
-      className={`${className} flex-col rounded-3xl bg-light p-5 shadow-[0_8px_20px_rgba(79,65,16,0.12)]`}
+      className={`${className} group relative items-start gap-4 border-b border-accent px-3 py-4 transition last:border-b-0 hover:bg-light/60 sm:px-5`}
     >
-      <div className="flex items-start gap-3">
-        <h3 className="line-clamp-2 min-w-0 flex-1 wrap-break-word text-lg font-bold text-dark">
-          <Link to={`/reuniones/${meeting.id}`} state={{ meeting }} className="hover:underline">
+      <time dateTime={meeting.created_at} title={formatDate(meeting.created_at)} className="w-12 shrink-0 text-center">
+        <span className="block font-display text-2xl font-bold leading-none text-dark">
+          {date.getDate()}
+        </span>
+        <span className="mt-1 block text-xs text-primary">
+          {date.toLocaleDateString('es', { month: 'short' })} {String(date.getFullYear()).slice(2)}
+        </span>
+      </time>
+
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 wrap-break-word text-lg font-semibold leading-snug text-dark">
+          {/* The link covers the whole row. */}
+          <Link
+            to={`/reuniones/${meeting.id}`}
+            state={{ meeting }}
+            className="after:absolute after:inset-0 group-hover:underline"
+          >
             {meetingTitle(meeting)}
           </Link>
         </h3>
-        {transcribed ? (
-          <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary">
-            Transcrita
-          </span>
-        ) : (
-          <span className="shrink-0 rounded-full border border-primary bg-background px-2.5 py-1 text-xs font-semibold text-primary">
-            Pendiente
-          </span>
-        )}
-      </div>
 
-      <ul className="mt-3 flex flex-col gap-1.5 border-t border-accent/60 px-2 pt-3 text-sm text-dark">
-        <li className="flex items-center gap-2">
-          <ClockIcon size={16} className="shrink-0 text-primary" />
-          <time dateTime={meeting.created_at}>{formatDate(meeting.created_at)}</time>
-        </li>
-        {workspaceName && (
-          <li className="flex items-center gap-2">
-            <FolderIcon size={16} className="shrink-0 text-primary" />
-            <span className="truncate font-medium">{workspaceName}</span>
+        <ul className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-primary">
+          <li className="flex items-center gap-1.5">
+            {meeting.video_path ? <VideoIcon size={15} /> : <MicIcon size={15} />}
+            {meeting.video_path ? 'Vídeo' : 'Audio'}
           </li>
-        )}
-        {meeting.role !== 'owner' && (
-          <li className="flex items-center gap-2 text-primary">
-            <UsersIcon size={16} className="shrink-0" />
-            <span className="truncate">Compartida contigo · {ROLE_LABEL[meeting.role]}</span>
-          </li>
-        )}
-      </ul>
-
-      {meeting.tags.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1 px-2" aria-label="Etiquetas">
+          {workspaceName && (
+            <li className="flex min-w-0 items-center gap-1.5">
+              <FolderIcon size={15} className="shrink-0" />
+              <span className="truncate">{workspaceName}</span>
+            </li>
+          )}
+          {meeting.role !== 'owner' && (
+            <li className="flex items-center gap-1.5">
+              <UsersIcon size={15} />
+              Compartida contigo, {ROLE_LABEL[meeting.role].toLowerCase()}
+            </li>
+          )}
           {meeting.tags.slice(0, MAX_CARD_TAGS).map((tag) => (
-            <li
-              key={tag}
-              className="max-w-32 truncate rounded-full border border-accent bg-background px-2 py-0.5 text-xs font-semibold text-dark"
-            >
+            <li key={tag} className="max-w-32 truncate rounded bg-light px-1.5 text-xs font-semibold leading-5 text-dark">
               {tag}
             </li>
           ))}
           {meeting.tags.length > MAX_CARD_TAGS && (
-            <li
-              title={meeting.tags.slice(MAX_CARD_TAGS).join(', ')}
-              className="rounded-full bg-accent/60 px-2 py-0.5 text-xs font-semibold text-dark"
-            >
+            <li title={meeting.tags.slice(MAX_CARD_TAGS).join(', ')} className="text-xs font-semibold">
               +{meeting.tags.length - MAX_CARD_TAGS}
             </li>
           )}
         </ul>
-      )}
+      </div>
 
-      <Link
-        to={`/reuniones/${meeting.id}`}
-        state={{ meeting }}
-        className="mt-auto flex h-9 items-center gap-1 self-start rounded-lg px-2 pt-2 text-sm font-semibold text-primary transition hover:bg-accent/30"
-      >
-        Más detalles
-        <ChevronRightIcon size={16} />
-      </Link>
+      {transcribed ? (
+        <span className="shrink-0 text-xs font-semibold text-primary">Transcrita</span>
+      ) : (
+        <span className="marker shrink-0 rounded px-2 py-0.5 text-xs font-semibold">Pendiente</span>
+      )}
     </article>
   );
 }

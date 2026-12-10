@@ -15,7 +15,6 @@ import {
 import MeetingCard from '../components/MeetingCard';
 import Modal from '../components/Modal';
 import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
-import { previewDisplay } from '../lib/preview';
 import NewMeetingForm from '../components/NewMeetingForm';
 import Spinner from '../components/Spinner';
 import TagFilter from '../components/TagFilter';
@@ -43,6 +42,8 @@ type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; meetings: Meeting[] };
+
+const PREVIEW_ROWS = 3;
 
 function groupByWorkspace(meetings: Meeting[], workspaceOrder: string[]) {
   const groups = new Map<string, Meeting[]>();
@@ -188,13 +189,13 @@ export default function HomePage({ session, notify }: HomePageProps) {
   const heading = workspace?.name ?? (wsFilter === PRIVATE_FILTER ? 'Privadas' : 'Mis reuniones');
 
   const noMatches = (
-    <div className="rounded-3xl bg-light p-8 text-center">
+    <div className="rounded-xl bg-light p-8 text-center">
       <p className="font-semibold text-dark">Ninguna reunión coincide</p>
       <p className="mt-1 text-sm text-primary">Prueba con otras palabras o quita los filtros.</p>
       <button
         type="button"
         onClick={clearFilters}
-        className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+        className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
       >
         Quitar filtros
       </button>
@@ -202,22 +203,22 @@ export default function HomePage({ session, notify }: HomePageProps) {
   );
 
   const emptyState = (
-    <div className="rounded-3xl bg-light p-8 text-center">
+    <div className="rounded-xl bg-light p-8 text-center">
       <p className="font-semibold text-dark">Todavía no hay reuniones</p>
       <p className="mt-1 text-sm text-primary">
         {workspace
           ? 'Crea una reunión aquí o añade una existente con “Añadir reuniones”.'
-          : 'Pulsa “New meeting” para subir o grabar la primera.'}
+          : 'Pulsa “Nueva reunión” para subir un audio o un vídeo, o grabarla.'}
       </p>
     </div>
   );
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 basis-52">
+            <h1 className="truncate text-3xl font-bold text-dark sm:text-4xl">
               {heading}
             </h1>
             <p className="mt-0.5 text-sm text-primary">
@@ -226,7 +227,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
                   ? `${visible.length} de ${inScope.length} ${inScope.length === 1 ? 'reunión' : 'reuniones'}`
                   : `${visible.length} ${visible.length === 1 ? 'reunión' : 'reuniones'}`
                 : 'Transcripciones y resúmenes'}
-              {workspace && ` · ${ROLE_LABEL[workspace.role]}`}
+              {workspace && `, ${ROLE_LABEL[workspace.role].toLowerCase()}`}
             </p>
           </div>
           {workspace && canWriteTo(workspace) && (
@@ -235,7 +236,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
               onClick={() => setAddOpen(true)}
               disabled={state.status !== 'ready'}
               title="Añadir reuniones existentes a este espacio"
-              className="flex h-11 items-center gap-1.5 rounded-[14px] border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
+              className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
             >
               <FolderIcon size={18} />
               <span className="hidden sm:inline">Añadir reuniones</span>
@@ -245,7 +246,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
             <button
               type="button"
               onClick={() => setSettingsFor(workspace.id)}
-              className="flex h-11 items-center gap-1.5 rounded-[14px] border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98]"
+              className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98]"
             >
               <UsersIcon size={18} />
               <span className="hidden sm:inline">Miembros</span>
@@ -253,7 +254,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
           )}
           <button
             type="button"
-            aria-label="Refresh meetings"
+            aria-label="Actualizar reuniones"
             onClick={reload}
             disabled={refreshing}
             className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-accent/40 disabled:opacity-60"
@@ -263,10 +264,10 @@ export default function HomePage({ session, notify }: HomePageProps) {
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="flex h-11 items-center gap-1.5 rounded-[14px] bg-primary pl-3 pr-4 text-sm font-semibold text-on-primary shadow-sm transition active:scale-[0.98]"
+            className="flex h-11 items-center gap-1.5 rounded-lg bg-primary pl-3 pr-4 text-sm font-semibold text-on-primary shadow-sm transition active:scale-[0.98]"
           >
             <PlusIcon size={20} />
-            Nueva Reunion
+            Nueva reunión
           </button>
         </div>
 
@@ -282,7 +283,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
               value={filters.query}
               onChange={(e) => setFilter('q', e.target.value)}
               placeholder="Buscar por título, texto o fecha (30/11/2026)…"
-              className="h-11 w-full rounded-[14px] border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
+              className="h-11 w-full rounded-lg border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
             />
           </label>
           <div className="flex flex-wrap gap-2 sm:flex-nowrap">
@@ -318,7 +319,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
           </div>
         </div>
 
-        <section className="mt-6" aria-label="Meetings">
+        <section className="mt-6" aria-label="Reuniones">
           {state.status === 'loading' && (
             <div className="flex justify-center py-16">
               <Spinner className="text-primary" />
@@ -326,15 +327,15 @@ export default function HomePage({ session, notify }: HomePageProps) {
           )}
 
           {state.status === 'error' && (
-            <div className="rounded-3xl bg-light p-6 text-center">
-              <p className="text-dark">Could not load the meetings.</p>
+            <div className="rounded-xl bg-light p-6 text-center">
+              <p className="text-dark">No se pudieron cargar las reuniones.</p>
               <p className="mt-1 text-sm text-red-700">{state.message}</p>
               <button
                 type="button"
                 onClick={reload}
-                className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
+                className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
               >
-                Try again
+                Reintentar
               </button>
             </div>
           )}
@@ -358,7 +359,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
                 ) : visible.length === 0 ? (
                   noMatches
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="overflow-hidden rounded-xl border border-accent bg-surface">
                     {visible.map((m) => (
                       <MeetingCard key={m.id} meeting={m} />
                     ))}
@@ -383,16 +384,12 @@ export default function HomePage({ session, notify }: HomePageProps) {
                     icon={isPrivate ? 'lock' : 'folder'}
                     badge={`${meetings.length} ${meetings.length === 1 ? 'reunión' : 'reuniones'}`}
                   >
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {meetings.map((m, i) => (
-                        <MeetingCard
-                          key={m.id}
-                          meeting={m}
-                          className={filtering ? undefined : previewDisplay(i)}
-                        />
+                    <div className="overflow-hidden rounded-xl border border-accent bg-surface">
+                      {(filtering ? meetings : meetings.slice(0, PREVIEW_ROWS)).map((m) => (
+                        <MeetingCard key={m.id} meeting={m} />
                       ))}
                     </div>
-                    {!filtering && (
+                    {!filtering && meetings.length > PREVIEW_ROWS && (
                       <PanelMoreLink href={href} count={meetings.length}>
                         Ver las {meetings.length} reuniones de {name}
                       </PanelMoreLink>
@@ -405,7 +402,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
       </main>
 
       {formOpen && (
-        <Modal title="New meeting" onClose={closeForm}>
+        <Modal title="Nueva reunión" onClose={closeForm}>
           <NewMeetingForm
             userId={userId}
             notify={notify}

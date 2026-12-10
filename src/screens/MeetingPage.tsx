@@ -95,7 +95,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
 
       {(state.status === 'error' || state.status === 'missing') && (
         <div className="mx-auto mt-12 w-full max-w-md px-4">
-          <div className="rounded-2xl border border-accent/60 bg-surface p-8 text-center shadow-sm">
+          <div className="rounded-xl border border-accent/60 bg-surface p-8 text-center shadow-sm">
             <p className="font-semibold text-dark">
               {state.status === 'missing'
                 ? 'Esta reunión no existe o no tienes acceso.'
@@ -125,7 +125,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               Mis reuniones
             </Link>
             <div className="flex items-start gap-2">
-              <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
+              <h1 className="min-w-0 flex-1 text-2xl font-bold text-dark sm:text-3xl">
                 {canEdit(meeting) ? (
                   <EditableText
                     value={meeting.titulo?.trim() ?? ''}
@@ -214,6 +214,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               label="Detalle de la reunión"
               icon={<FileTextIcon size={18} />}
               title="Detalle"
+              hideHeader={!!meeting.video_path}
               subtitle={meeting.video_path ? 'Vídeo, hablantes y transcripción' : 'Audio, hablantes y transcripción'}
             >
               <div className="flex-1 lg:min-h-0">
@@ -223,7 +224,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
 
             <section
               aria-label="Asistente"
-              className={`${activeTab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+              className={`${activeTab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-accent/60 bg-surface lg:flex`}
             >
               {hasTranscript ? (
                 <MeetingChat meetingId={meeting.id} />
@@ -235,7 +236,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                     subtitle="Respuestas basadas en la transcripción"
                   />
                   <div className="m-auto flex max-w-xs flex-col items-center px-6 py-10 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-light text-primary">
+                    <span className="flex size-12 items-center justify-center rounded-xl bg-light text-primary">
                       <LockIcon size={22} />
                     </span>
                     <p className="mt-4 font-semibold text-dark">Asistente no disponible</p>
@@ -293,16 +294,18 @@ interface PanelProps {
   icon: ReactNode;
   title: string;
   subtitle: string;
+  /** A video needs the height the header would take. */
+  hideHeader?: boolean;
   children: ReactNode;
 }
 
-function Panel({ hidden, label, icon, title, subtitle, children }: PanelProps) {
+function Panel({ hidden, label, icon, title, subtitle, hideHeader, children }: PanelProps) {
   return (
     <section
       aria-label={label}
-      className={`${hidden ? 'hidden' : 'flex'} flex-1 flex-col rounded-2xl lg:min-h-0 lg:overflow-hidden border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+      className={`${hidden ? 'hidden' : 'flex'} flex-1 flex-col rounded-xl lg:min-h-0 lg:overflow-hidden border border-accent/60 bg-surface lg:flex`}
     >
-      <div className="hidden lg:block">
+      <div className={hideHeader ? 'hidden' : 'hidden lg:block'}>
         <PanelHeader icon={icon} title={title} subtitle={subtitle} />
       </div>
       {children}

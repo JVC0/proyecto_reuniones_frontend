@@ -18,7 +18,7 @@ export default function SubmitButton({
     <button
       type="submit"
       disabled={loading || disabled}
-      className={`flex h-13 w-full items-center justify-center rounded-[14px] bg-primary text-[17px] font-semibold text-on-primary transition active:scale-[0.99] disabled:bg-primary/60 ${className}`}
+      className={`flex h-13 w-full items-center justify-center rounded-lg bg-primary text-[17px] font-semibold text-on-primary transition active:scale-[0.99] disabled:bg-primary/60 ${className}`}
     >
       {loading ? <Spinner /> : children}
     </button>
