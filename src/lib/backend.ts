@@ -4,6 +4,13 @@ import { MEETINGS_TABLE } from './meetings';
 const API_URL = import.meta.env.VITE_BACKEND_URL ?? '';
 const API_KEY = import.meta.env.VITE_BACKEND_API_KEY ?? '';
 
+// The backend can act as the signed-in user, so it only reaches what they can.
+async function sessionHeader(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export interface ProcessOptions {
   numHablantes?: number | null;
 }
@@ -21,6 +28,7 @@ export async function processMeeting(
   const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/procesar${query}`, {
     method: 'POST',
     headers: {
+      ...(await sessionHeader()),
       'X-API-Key': API_KEY,
       'ngrok-skip-browser-warning': '1',
     },
@@ -52,6 +60,7 @@ export async function askMeeting(meetingId: number, pregunta: string): Promise<M
   const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/preguntar`, {
     method: 'POST',
     headers: {
+      ...(await sessionHeader()),
       'Content-Type': 'application/json',
       'X-API-Key': API_KEY,
       'ngrok-skip-browser-warning': '1',
