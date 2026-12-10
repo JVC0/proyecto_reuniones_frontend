@@ -7,7 +7,7 @@ export interface ThemeOption {
 }
 
 export const THEMES: ThemeOption[] = [
-  { id: 'classic', label: 'Tinta', swatch: ['#ffd84d', '#3d3ab8'] },
+  { id: 'classic', label: 'Tinta', swatch: ['#e7e8f3', '#3d3ab8'] },
   { id: 'light', label: 'Claro', swatch: ['#f4f6f9', '#2f5fb3'] },
   { id: 'dark', label: 'Oscuro', swatch: ['#16150f', '#e8ca5d'] },
   { id: 'green', label: 'Verde pastel', swatch: ['#ecf7ee', '#3e7a4e'] },

@@ -79,7 +79,7 @@ export default function MeetingCard({
       {transcribed ? (
         <span className="shrink-0 text-xs font-semibold text-primary">Transcrita</span>
       ) : (
-        <span className="marker shrink-0 rounded px-2 py-0.5 text-xs font-semibold">Pendiente</span>
+        <span className="shrink-0 rounded border border-primary px-2 py-0.5 text-xs font-semibold text-primary">Pendiente</span>
       )}
     </article>
   );

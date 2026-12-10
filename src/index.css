@@ -15,7 +15,6 @@
   --color-on-accent: #181a3a;
   --color-chrome: #e7e8f3;
   --color-on-chrome: #181a3a;
-  --color-marker: #ffd84d;
 }
 
 :root[data-theme="light"] {
@@ -29,7 +28,6 @@
   --color-on-accent: #1c2330;
   --color-chrome: #e9edf3;
   --color-on-chrome: #1c2330;
-  --color-marker: #ffd84d;
   color-scheme: light;
 }
 
@@ -44,7 +42,6 @@
   --color-on-accent: #f1ece0;
   --color-chrome: #0e0d09;
   --color-on-chrome: #f1ece0;
-  --color-marker: #e8ca5d;
   color-scheme: dark;
 }
 
@@ -59,7 +56,6 @@
   --color-on-accent: #1f3d28;
   --color-chrome: #e2f1e5;
   --color-on-chrome: #1f3d28;
-  --color-marker: #ffe27a;
   color-scheme: light;
 }
 
@@ -86,10 +82,10 @@ body {
   }
 }
 
-/* The highlighter always carries dark ink, whatever the theme. */
+/* "You are here": the current page, the logo, anything switched on. */
 .marker {
-  background-color: var(--color-marker);
-  color: #181a3a;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -213,14 +209,11 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* The line being spoken is highlighted, as you would on paper. */
+/* The line being spoken: tinted and outlined in the theme colour. */
 .transcript-bubble[data-active] {
-  background: color-mix(in srgb, var(--color-marker) 55%, var(--t-bubble));
-  transition: background-color 0.2s;
-}
-
-:root[data-theme="dark"] .transcript-bubble[data-active] {
-  background: color-mix(in srgb, var(--color-marker) 28%, var(--t-bubble));
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--t-bubble));
+  box-shadow: 0 0 0 2px var(--color-primary);
+  transition: background-color 0.2s, box-shadow 0.2s;
 }
 
 .transcript-bubble[data-highlight] {
