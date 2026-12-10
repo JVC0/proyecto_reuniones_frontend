@@ -24,6 +24,10 @@ export async function processMeeting(
       'X-API-Key': API_KEY,
       'ngrok-skip-browser-warning': '1',
     },
+  }).catch(() => {
+    throw new Error(
+      'No se pudo contactar con el servidor de transcripción. La reunión está guardada: ábrela y pulsa “Transcribir”.',
+    );
   });
 
   if (!respuesta.ok) {

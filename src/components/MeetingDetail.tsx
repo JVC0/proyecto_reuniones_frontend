@@ -8,6 +8,7 @@ import SpeakerMerge from './SpeakerMerge';
 import { MergeIcon } from './Icons';
 import MediaPlayer, { type MediaPlayerHandle } from './MediaPlayer';
 import VoiceTimeline from './VoiceTimeline';
+import Spinner from './Spinner';
 import {
   canEdit,
   getAudioUrl,
@@ -39,9 +40,11 @@ type View = 'bruto' | 'resumido';
 interface MeetingDetailProps {
   meeting: Meeting;
   onSave: (patch: MeetingPatch) => Promise<void>;
+  /** Asks the backend for the transcription again. */
+  onTranscribe: () => Promise<void>;
 }
 
-export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
+export default function MeetingDetail({ meeting, onSave, onTranscribe }: MeetingDetailProps) {
   const [view, setView] = useState<View>('bruto');
   const [merging, setMerging] = useState(false);
   const text = view === 'bruto' ? meeting.texto_bruto : meeting.texto_resumido;
@@ -56,6 +59,20 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
   const playerRef = useRef<MediaPlayerHandle>(null);
   const [playback, setPlayback] = useState({ time: 0, playing: false, duration: 0 });
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribeError, setTranscribeError] = useState<string | null>(null);
+
+  const transcribe = async () => {
+    setTranscribing(true);
+    setTranscribeError(null);
+    try {
+      await onTranscribe();
+    } catch (err) {
+      setTranscribeError(err instanceof Error ? err.message : 'No se pudo transcribir.');
+    } finally {
+      setTranscribing(false);
+    }
+  };
 
   const activeIndex =
     playback.playing || playback.time > 0 ? activeTurnAt(turnTimes, playback.time) : -1;
@@ -240,9 +257,25 @@ export default function MeetingDetail({ meeting, onSave }: MeetingDetailProps) {
         />
 
         {!text?.trim() ? (
-          <p className="rounded-lg bg-background p-4 text-sm italic text-primary">
-            Todavía no hay texto.
-          </p>
+          <div className="flex flex-col items-start gap-3 rounded-lg bg-background p-4">
+            <p className="text-sm italic text-primary">Todavía no hay texto.</p>
+            {editable && meeting.audio_path && !meeting.texto_bruto?.trim() && (
+              <button
+                type="button"
+                onClick={transcribe}
+                disabled={transcribing}
+                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-60"
+              >
+                {transcribing && <Spinner className="size-4 text-on-primary" />}
+                {transcribing ? 'Transcribiendo…' : 'Transcribir'}
+              </button>
+            )}
+            {transcribeError && (
+              <p role="alert" className="text-sm text-red-700">
+                {transcribeError}
+              </p>
+            )}
+          </div>
         ) : view === 'bruto' ? (
           <TranscriptChat
             text={text}

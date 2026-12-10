@@ -20,6 +20,7 @@ import MeetingChat from '../components/MeetingChat';
 import SegmentedControl from '../components/SegmentedControl';
 import PanelHeader from '../components/PanelHeader';
 import { formatDate } from '../lib/format';
+import { processMeeting } from '../lib/backend';
 import {
   canEdit,
   fetchMeeting,
@@ -77,6 +78,12 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
     const updated = await updateMeeting(meeting, patch);
     setState({ status: 'ready', meeting: updated });
     notify('Cambios guardados');
+  };
+
+  const transcribe = async () => {
+    await processMeeting(meetingId);
+    const updated = await fetchMeeting(meetingId, userId);
+    if (updated) setState({ status: 'ready', meeting: updated });
   };
 
   const meeting = state.status === 'ready' ? state.meeting : null;
@@ -218,7 +225,11 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               subtitle={meeting.video_path ? 'Vídeo, hablantes y transcripción' : 'Audio, hablantes y transcripción'}
             >
               <div className="flex-1 lg:min-h-0">
-                <MeetingDetail meeting={meeting} onSave={(patch) => save(meeting, patch)} />
+                <MeetingDetail
+                  meeting={meeting}
+                  onSave={(patch) => save(meeting, patch)}
+                  onTranscribe={transcribe}
+                />
               </div>
             </Panel>
 
