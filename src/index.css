@@ -209,10 +209,10 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* The line being spoken: tinted and outlined in the theme colour. */
+/* The line being spoken: a stronger tint and an outline in the speaker's colour. */
 .transcript-bubble[data-active] {
-  background: color-mix(in srgb, var(--color-primary) 18%, var(--t-bubble));
-  box-shadow: 0 0 0 2px var(--color-primary);
+  background: color-mix(in srgb, var(--spk, var(--color-primary)) 24%, var(--t-bubble));
+  box-shadow: 0 0 0 2px var(--spk, var(--color-primary));
   transition: background-color 0.2s, box-shadow 0.2s;
 }
 

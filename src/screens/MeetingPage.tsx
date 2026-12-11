@@ -80,10 +80,16 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
     notify('Cambios guardados');
   };
 
-  const transcribe = async () => {
+  const waitForTranscription = async () => {
     await processMeeting(meetingId);
     const updated = await fetchMeeting(meetingId, userId);
-    if (updated) setState({ status: 'ready', meeting: updated });
+    if (!updated) return;
+    // It takes minutes: another meeting may be on screen by now.
+    setState((current) =>
+      current.status === 'ready' && current.meeting.id === updated.id
+        ? { status: 'ready', meeting: updated }
+        : current,
+    );
   };
 
   const meeting = state.status === 'ready' ? state.meeting : null;
@@ -136,7 +142,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                 {canEdit(meeting) ? (
                   <EditableText
                     value={meeting.titulo?.trim() ?? ''}
-                    label="title"
+                    label="título"
                     validate={(v) => (v ? null : 'El título no puede estar vacío.')}
                     onSave={(titulo) => save(meeting, { titulo })}
                   >
@@ -177,11 +183,6 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                   <LockIcon size={13} />
                   <span className="ml-1">Privada</span>
                 </Badge>
-              )}
-              {meeting.texto_bruto ? (
-                <Badge tone="ok">Transcrita</Badge>
-              ) : (
-                <Badge tone="pending">Transcripción pendiente</Badge>
               )}
             </div>
             <div className={`mt-3 ${chatOnPhone ? 'hidden lg:block' : ''}`}>
@@ -226,9 +227,10 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
             >
               <div className="flex-1 lg:min-h-0">
                 <MeetingDetail
+                  key={meeting.id}
                   meeting={meeting}
                   onSave={(patch) => save(meeting, patch)}
-                  onTranscribe={transcribe}
+                  onProcessing={waitForTranscription}
                 />
               </div>
             </Panel>
@@ -278,22 +280,9 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
   );
 }
 
-function Badge({
-  children,
-  tone = 'neutral',
-}: {
-  children: ReactNode;
-  tone?: 'neutral' | 'ok' | 'pending';
-}) {
-  const styles = {
-    neutral: 'border-accent bg-light text-dark',
-    ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    pending: 'border-accent bg-background text-primary italic',
-  };
+function Badge({ children }: { children: ReactNode }) {
   return (
-    <span
-      className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${styles[tone]}`}
-    >
+    <span className="inline-flex h-6 items-center rounded-full border border-accent bg-light px-2.5 text-xs font-semibold text-dark">
       {children}
     </span>
   );

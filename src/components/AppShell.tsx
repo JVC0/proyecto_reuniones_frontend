@@ -133,7 +133,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
         </NavItem>
 
         <div className="flex items-center pb-1 pl-3 pr-1 pt-5">
-          <p className="flex-1 text-[11px] font-semiboldr text-on-chrome/65">
+          <p className="flex-1 text-[11px] font-semibold text-on-chrome/65">
             Espacios de trabajo
           </p>
           <button

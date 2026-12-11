@@ -25,11 +25,11 @@ export default function MeetingCard({
     <article
       className={`${className} group relative items-start gap-4 border-b border-accent px-3 py-4 transition last:border-b-0 hover:bg-light/60 sm:px-5`}
     >
-      <time dateTime={meeting.created_at} title={formatDate(meeting.created_at)} className="w-12 shrink-0 text-center">
-        <span className="block font-display text-2xl font-bold leading-none text-dark">
+      <time dateTime={meeting.created_at} title={formatDate(meeting.created_at)} className="w-16 shrink-0 text-center">
+        <span className="block font-display text-4xl font-bold leading-none text-dark">
           {date.getDate()}
         </span>
-        <span className="mt-1 block text-xs text-primary">
+        <span className="mt-1 block text-sm text-primary">
           {date.toLocaleDateString('es', { month: 'short' })} {String(date.getFullYear()).slice(2)}
         </span>
       </time>
@@ -77,9 +77,9 @@ export default function MeetingCard({
       </div>
 
       {transcribed ? (
-        <span className="shrink-0 text-xs font-semibold text-primary">Transcrita</span>
+        <span className="shrink-0 text-base font-semibold text-primary">Transcrita</span>
       ) : (
-        <span className="shrink-0 rounded border border-primary px-2 py-0.5 text-xs font-semibold text-primary">Pendiente</span>
+        <span className="shrink-0 rounded border border-primary px-2.5 py-1 text-base font-semibold text-primary">Pendiente</span>
       )}
     </article>
   );

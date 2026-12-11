@@ -8,7 +8,8 @@ export function useToast(): [ReactNode, (text: string) => void] {
   const show = useCallback((text: string) => {
     setMessage(text);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 4000);
+    // Long messages, such as server errors, stay long enough to be read.
+    timer.current = setTimeout(() => setMessage(null), Math.max(4000, text.length * 70));
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);

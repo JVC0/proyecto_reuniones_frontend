@@ -29,7 +29,7 @@ export async function connectGoogle() {
   });
   if (error) {
     if (/manual linking/i.test(error.message)) {
-      throw new Error('Connecting Google accounts is not enabled yet.');
+      throw new Error('La conexión de cuentas de Google aún no está activada.');
     }
     throw new Error(error.message);
   }

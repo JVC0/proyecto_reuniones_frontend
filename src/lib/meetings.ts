@@ -67,7 +67,7 @@ async function withRoles(rows: DocRow[], userId: string): Promise<Meeting[]> {
 
 export const canEdit = (m: Meeting) => m.role === 'owner' || m.role === 'editor';
 
-export const meetingTitle = (m: Meeting) => m.titulo?.trim() || 'Untitled';
+export const meetingTitle = (m: Meeting) => m.titulo?.trim() || 'Sin título';
 
 export async function fetchMeetings(userId: string): Promise<Meeting[]> {
   const { data, error } = await supabase
@@ -105,7 +105,7 @@ export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Prom
 
   if (error) throw new Error(error.message);
   if (!data || data.length === 0) {
-    throw new Error('Could not save: you do not have permission to edit this meeting.');
+    throw new Error('No se pudo guardar: no tienes permiso para editar esta reunión.');
   }
   const row = data[0] as unknown as DocRow;
   return { ...row, tags: row.tags ?? [], role: meeting.role };

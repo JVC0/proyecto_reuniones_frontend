@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import {
   ChevronRightIcon,
-  RefreshIcon,
   TagIcon,
 } from '../components/Icons';
 import Modal from '../components/Modal';
@@ -10,7 +9,6 @@ import Spinner from '../components/Spinner';
 import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
 import { previewDisplay } from '../lib/preview';
 import {
-  fetchRecurringThemes,
   fetchStoredThemes,
   type RecurringTheme,
   type RecurringThemeMeeting,
@@ -23,13 +21,8 @@ const MIN_MEETINGS = 2;
 
 type ThemesState =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | {
-      status: 'ready';
-      themes: RecurringTheme[];
-      refreshing: boolean;
-      backendError?: string;
-    };
+  | { status: 'error' }
+  | { status: 'ready'; themes: RecurringTheme[] };
 
 const meetingLink = (meetingId: number, quote?: string) =>
   quote ? `/reuniones/${meetingId}?cita=${encodeURIComponent(quote)}` : `/reuniones/${meetingId}`;
@@ -168,81 +161,38 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
 function WorkspaceThemes({
   workspace,
-  reloadKey,
   showHeading,
 }: {
   workspace: Workspace;
-  reloadKey: number;
   showHeading: boolean;
 }) {
   const [result, setResult] = useState<{ key: string; state: ThemesState } | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
   const headingId = `ws-${workspace.id}`;
   const wsThemesLink = `/temas?ws=${workspace.id}`;
-  const requestKey = `${workspace.id}:${reloadKey}:${retryKey}`;
   const state: ThemesState =
-    result?.key === requestKey ? result.state : { status: 'loading' };
+    result?.key === workspace.id ? result.state : { status: 'loading' };
 
   useEffect(() => {
     let active = true;
     const show = (next: ThemesState) => {
-      if (active) setResult({ key: requestKey, state: next });
+      if (active) setResult({ key: workspace.id, state: next });
     };
 
-    let live = false;
-    const stored = fetchStoredThemes(workspace.id).then(
-      (themes) => {
-        if (!live && themes.length > 0) show({ status: 'ready', themes, refreshing: true });
-        return themes;
-      },
+    fetchStoredThemes(workspace.id).then(
+      (themes) => show({ status: 'ready', themes }),
       (err: Error) => {
         console.warn('No se pudieron leer los temas guardados:', err);
-        return null;
-      },
-    );
-
-    fetchRecurringThemes(workspace.id).then(
-      (themes) => {
-        live = true;
-        show({ status: 'ready', themes, refreshing: false });
-      },
-      async (err: Error) => {
-        const saved = await stored;
-        if (saved === null) {
-          show({ status: 'error', message: err.message });
-        } else {
-          show({ status: 'ready', themes: saved, refreshing: false, backendError: err.message });
-        }
+        show({ status: 'error' });
       },
     );
 
     return () => {
       active = false;
     };
-  }, [workspace.id, requestKey]);
+  }, [workspace.id]);
 
   const content = (
     <>
-      {state.status === 'ready' && state.backendError && (
-        <div
-          role="status"
-          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-accent bg-background px-4 py-3 text-sm text-dark"
-        >
-          <p className="min-w-0 flex-1">
-            No se pudo conectar con el servidor. Se muestran los temas guardados; los de
-            reuniones nuevas aparecerán cuando vuelva a estar disponible.
-          </p>
-          <button
-            type="button"
-            onClick={() => setRetryKey((k) => k + 1)}
-            title={state.backendError}
-            className="h-9 shrink-0 rounded-xl border-[1.5px] border-primary px-3 text-sm font-semibold text-dark transition hover:bg-light"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
-
       {state.status === 'loading' && (
         <div className="flex justify-center py-8">
           <Spinner className="text-primary" />
@@ -252,14 +202,7 @@ function WorkspaceThemes({
       {state.status === 'error' && (
         <div className="rounded-xl bg-light p-6 text-center">
           <p className="text-dark">No se pudieron cargar los temas.</p>
-          <p className="mt-1 text-sm text-red-700">{state.message}</p>
-          <button
-            type="button"
-            onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
-          >
-            Reintentar
-          </button>
+          <p className="mt-1 text-sm text-red-700">Recarga la página para intentarlo de nuevo.</p>
         </div>
       )}
 
@@ -310,15 +253,6 @@ function WorkspaceThemes({
       id={headingId}
       title={workspace.name}
       href={wsThemesLink}
-      status={
-        state.status === 'ready' &&
-        state.refreshing && (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-primary">
-            <Spinner className="size-3.5 text-primary" />
-            <span className="hidden sm:inline">Actualizando…</span>
-          </span>
-        )
-      }
       badge={
         state.status === 'ready'
           ? `${state.themes.length} ${state.themes.length === 1 ? 'tema' : 'temas'}`
@@ -333,12 +267,10 @@ function WorkspaceThemes({
 export default function ThemesPage() {
   const { workspaces, loaded, byId } = useWorkspaces();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [reloadKey, setReloadKey] = useState(0);
   const wsParam = searchParams.get('ws');
   const selected = byId(wsParam);
 
   const idsKey = workspaces.map((ws) => ws.id).join(',');
-  const countsKey = `${idsKey}:${reloadKey}`;
   const [countsResult, setCountsResult] = useState<{
     key: string;
     counts: Map<string, number> | null;
@@ -349,20 +281,20 @@ export default function ThemesPage() {
     let active = true;
     fetchWorkspaceMeetingCounts(idsKey ? idsKey.split(',') : []).then(
       (counts) => {
-        if (active) setCountsResult({ key: countsKey, counts });
+        if (active) setCountsResult({ key: idsKey, counts });
       },
       () => {
-        if (active) setCountsResult({ key: countsKey, counts: null });
+        if (active) setCountsResult({ key: idsKey, counts: null });
       },
     );
     return () => {
       active = false;
     };
-  }, [loaded, idsKey, countsKey]);
+  }, [loaded, idsKey]);
 
   if (wsParam && loaded && !selected) return <Navigate to="/temas" replace />;
 
-  const countsReady = countsResult?.key === countsKey;
+  const countsReady = countsResult?.key === idsKey;
   const counts = countsReady ? countsResult.counts : undefined;
   const hasEnoughMeetings = (ws: Workspace) =>
     counts === null || (counts?.get(ws.id) ?? 0) >= MIN_MEETINGS;
@@ -384,14 +316,6 @@ export default function ThemesPage() {
               {selected && ` · ${ROLE_LABEL[selected.role]}`}
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Recargar temas"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-accent/40"
-          >
-            <RefreshIcon size={22} />
-          </button>
         </div>
 
         {workspaces.length > 1 && (
@@ -444,8 +368,7 @@ export default function ThemesPage() {
           <WorkspaceThemes
             key={ws.id}
             workspace={ws}
-            reloadKey={reloadKey}
-            showHeading={!selected}
+              showHeading={!selected}
           />
         ))}
       </main>

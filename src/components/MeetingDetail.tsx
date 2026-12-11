@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import SegmentedControl from './SegmentedControl';
 import TranscriptChat from './TranscriptChat';
@@ -16,6 +16,7 @@ import {
   type Meeting,
   type MeetingPatch,
 } from '../lib/meetings';
+import { isProcessing } from '../lib/backend';
 import {
   listSpeakers,
   mergeMentions,
@@ -40,11 +41,11 @@ type View = 'bruto' | 'resumido';
 interface MeetingDetailProps {
   meeting: Meeting;
   onSave: (patch: MeetingPatch) => Promise<void>;
-  /** Asks the backend for the transcription again. */
-  onTranscribe: () => Promise<void>;
+  /** Waits for the transcription in progress and reloads the meeting. */
+  onProcessing: () => Promise<void>;
 }
 
-export default function MeetingDetail({ meeting, onSave, onTranscribe }: MeetingDetailProps) {
+export default function MeetingDetail({ meeting, onSave, onProcessing }: MeetingDetailProps) {
   const [view, setView] = useState<View>('bruto');
   const [merging, setMerging] = useState(false);
   const text = view === 'bruto' ? meeting.texto_bruto : meeting.texto_resumido;
@@ -59,20 +60,19 @@ export default function MeetingDetail({ meeting, onSave, onTranscribe }: Meeting
   const playerRef = useRef<MediaPlayerHandle>(null);
   const [playback, setPlayback] = useState({ time: 0, playing: false, duration: 0 });
   const [captionsOn, setCaptionsOn] = useState(true);
-  const [transcribing, setTranscribing] = useState(false);
+  const [transcribing, setTranscribing] = useState(() => isProcessing(meeting.id));
   const [transcribeError, setTranscribeError] = useState<string | null>(null);
 
-  const transcribe = async () => {
-    setTranscribing(true);
-    setTranscribeError(null);
-    try {
-      await onTranscribe();
-    } catch (err) {
-      setTranscribeError(err instanceof Error ? err.message : 'No se pudo transcribir.');
-    } finally {
-      setTranscribing(false);
-    }
-  };
+  // Si hay una transcripción en marcha, se sigue hasta que termine.
+  const follow = useEffectEvent(() => {
+    if (!isProcessing(meeting.id)) return;
+    onProcessing()
+      .catch((err) =>
+        setTranscribeError(err instanceof Error ? err.message : 'No se pudo transcribir.'),
+      )
+      .finally(() => setTranscribing(false));
+  });
+  useEffect(() => follow(), [meeting.id]);
 
   const activeIndex =
     playback.playing || playback.time > 0 ? activeTurnAt(turnTimes, playback.time) : -1;
@@ -194,7 +194,7 @@ export default function MeetingDetail({ meeting, onSave, onTranscribe }: Meeting
 
       <div className="flex flex-col gap-4 px-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-5">
         {speakers.length > 0 && (
-          <section aria-label="Speakers">
+          <section aria-label="Hablantes">
             <div className="mb-1.5 flex items-center gap-2">
               <h3 className="flex-1 text-xs font-semibold text-primary">
                 Hablantes · {speakers.length}
@@ -225,7 +225,7 @@ export default function MeetingDetail({ meeting, onSave, onTranscribe }: Meeting
                   {editable ? (
                     <EditableText
                       value={name}
-                      label={`name of ${name}`}
+                      label={`nombre de ${name}`}
                       maxLength={40}
                       validate={(v) => validateSpeakerName(v, name, speakers)}
                       onSave={renameSpeaker(name)}
@@ -259,16 +259,11 @@ export default function MeetingDetail({ meeting, onSave, onTranscribe }: Meeting
         {!text?.trim() ? (
           <div className="flex flex-col items-start gap-3 rounded-lg bg-background p-4">
             <p className="text-sm italic text-primary">Todavía no hay texto.</p>
-            {editable && meeting.audio_path && !meeting.texto_bruto?.trim() && (
-              <button
-                type="button"
-                onClick={transcribe}
-                disabled={transcribing}
-                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-60"
-              >
-                {transcribing && <Spinner className="size-4 text-on-primary" />}
-                {transcribing ? 'Transcribiendo…' : 'Transcribir'}
-              </button>
+            {transcribing && (
+              <p role="status" className="flex items-center gap-2 text-sm text-primary">
+                <Spinner className="size-4 text-primary" />
+                Transcribiendo…
+              </p>
             )}
             {transcribeError && (
               <p role="alert" className="text-sm text-red-700">

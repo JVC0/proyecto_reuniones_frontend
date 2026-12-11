@@ -71,7 +71,7 @@ export async function uploadAvatar(userId: string, file: File): Promise<Profile>
   const { error } = await supabase.storage
     .from(AVATAR_BUCKET)
     .upload(path, file, { upsert: true, contentType: file.type });
-  if (error) throw new Error(`Could not upload the image: ${error.message}`);
+  if (error) throw new Error(`No se pudo subir la imagen: ${error.message}`);
 
   await removeOldAvatars(userId);
 

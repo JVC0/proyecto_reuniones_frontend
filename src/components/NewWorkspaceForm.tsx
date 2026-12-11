@@ -20,7 +20,7 @@ export default function NewWorkspaceForm({
   notify,
   onCreated,
 }: NewWorkspaceFormProps) {
-  const { reload } = useWorkspaces();
+  const { add, reload } = useWorkspaces();
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
@@ -32,6 +32,8 @@ export default function NewWorkspaceForm({
     setSubmitting(true);
     try {
       const ws = await createWorkspace(userId, name);
+      // Added first: the page for the new workspace redirects away if it can't find it.
+      add(ws);
       reload();
       await onCreated(ws);
     } catch (err) {

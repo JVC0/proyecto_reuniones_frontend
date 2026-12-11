@@ -21,6 +21,10 @@ interface NewMeetingFormProps {
   userId: string;
   notify: (text: string) => void;
   onSubmitted: () => void;
+  /** The transcription asked for here has finished. */
+  onProcessed: () => void;
+  /** True while there is a recording that closing the form would lose. */
+  onUnsavedRecording: (unsaved: boolean) => void;
   defaultWorkspaceId?: string | null;
 }
 
@@ -39,6 +43,8 @@ export default function NewMeetingForm({
   userId,
   notify,
   onSubmitted,
+  onProcessed,
+  onUnsavedRecording,
   defaultWorkspaceId = null,
 }: NewMeetingFormProps) {
   const writable = useWorkspaces().workspaces.filter(canWriteTo);
@@ -69,6 +75,7 @@ export default function NewMeetingForm({
     const next = file ? { file, video, url: URL.createObjectURL(video ?? file) } : null;
     audioRef.current = next;
     setAudio(next);
+    onUnsavedRecording(false);
     if (file) setErrors((e) => ({ ...e, audio: undefined }));
   }
 
@@ -131,8 +138,13 @@ export default function NewMeetingForm({
       );
       notify('Reunión guardada. La transcripción aparecerá cuando esté lista.');
       onSubmitted();
-      processMeeting(meetingId).catch((err) =>
-        notify(err instanceof Error ? err.message : 'No se pudo contactar con el servidor.'),
+      processMeeting(meetingId).then(
+        () => {
+          notify(`La transcripción de “${title.trim()}” está lista.`);
+          onProcessed();
+        },
+        (err) =>
+          notify(err instanceof Error ? err.message : 'No se pudo contactar con el servidor.'),
       );
     } catch (err) {
       notify(err instanceof Error ? err.message : 'No se pudo enviar la reunión.');
@@ -182,8 +194,14 @@ export default function NewMeetingForm({
 
         {mode === 'record' ? (
           <AudioRecorder
-            onRecorded={replaceAudio}
-            onRecordingChange={setRecording}
+            onRecorded={(file) => {
+              replaceAudio(file);
+              onUnsavedRecording(true);
+            }}
+            onRecordingChange={(next) => {
+              setRecording(next);
+              if (next) onUnsavedRecording(true);
+            }}
             onError={notify}
           />
         ) : (

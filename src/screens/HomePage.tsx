@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AddMeetingsDialog from '../components/AddMeetingsDialog';
 import DayPicker from '../components/DayPicker';
@@ -161,7 +161,13 @@ export default function HomePage({ session, notify }: HomePageProps) {
     setReloadKey((k) => k + 1);
   };
 
-  const closeForm = useCallback(() => setFormOpen(false), []);
+  const unsavedRecording = useRef(false);
+  // A stray tap outside the dialog must not throw a recorded meeting away.
+  const closeForm = useCallback(() => {
+    if (unsavedRecording.current && !window.confirm('¿Descartar la grabación sin guardar?')) return;
+    unsavedRecording.current = false;
+    setFormOpen(false);
+  }, []);
   const closeAdd = useCallback(() => setAddOpen(false), []);
 
   if (wsFilter && wsFilter !== PRIVATE_FILTER && workspacesLoaded && !workspace) {
@@ -408,8 +414,13 @@ export default function HomePage({ session, notify }: HomePageProps) {
             notify={notify}
             defaultWorkspaceId={workspace?.id ?? null}
             onSubmitted={() => {
+              unsavedRecording.current = false;
               setFormOpen(false);
               reload();
+            }}
+            onProcessed={reload}
+            onUnsavedRecording={(unsaved) => {
+              unsavedRecording.current = unsaved;
             }}
           />
         </Modal>

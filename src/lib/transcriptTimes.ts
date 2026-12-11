@@ -47,6 +47,10 @@ const normalize = (s: string) =>
     .normalize('NFD')
     .replace(/[^\p{L}\p{N}]+/gu, '');
 
+// How far ahead to look, and how long a segment must be to be a safe place to resume.
+const RESYNC_WINDOW = 30;
+const RESYNC_MIN_LENGTH = 12;
+
 export function matchTurnTimes(turns: Turn[], segments: Segment[]): (TurnTime | null)[] {
   if (segments.length === 0) return turns.map(() => null);
   if (segments.length === turns.length) return segments.map((s) => span([s]));
@@ -54,18 +58,22 @@ export function matchTurnTimes(turns: Turn[], segments: Segment[]): (TurnTime | 
   if (groups.length === turns.length) return groups.map(span);
 
   let next = 0;
+  const pieces = segments.map((s) => normalize(s.text));
   return turns.map((turn) => {
     const body = normalize(turn.text);
-    const taken: Segment[] = [];
-    while (next < segments.length) {
-      const piece = normalize(segments[next].text);
-      if (taken.length > 0 && piece && !body.includes(piece)) break;
-      if (taken.length === 0 && piece && !body.includes(piece)) {
-        return null;
-      }
-      taken.push(segments[next++]);
+    const fits = (i: number) => i < pieces.length && body.includes(pieces[i]);
+    if (!fits(next)) {
+      // A hand-corrected turn no longer matches. Skip its audio so later turns keep their times.
+      const resume = pieces.findIndex(
+        (piece, i) =>
+          i > next && i <= next + RESYNC_WINDOW && piece.length >= RESYNC_MIN_LENGTH && fits(i),
+      );
+      if (resume < 0) return null;
+      next = resume;
     }
-    return taken.length ? span(taken) : null;
+    const taken: Segment[] = [];
+    while (fits(next)) taken.push(segments[next++]);
+    return span(taken);
   });
 }
 

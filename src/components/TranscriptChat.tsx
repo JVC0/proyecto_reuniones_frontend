@@ -75,7 +75,7 @@ export default function TranscriptChat({
         onClick={() => seek(t.start)}
         aria-label={`Reproducir desde ${clock}`}
         title={`Reproducir desde ${clock}`}
-        className="shrink-0 rounded-md px-1.5 py-0.5 text-xs tabular-nums text-(--t-muted) hover:bg-(--t-border) hover:text-(--t-text) focus-visible:outline-2 focus-visible:outline-(--t-accent)"
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-xs tabular-nums text-(--t-muted) hover:bg-(--spk)/15 hover:text-(--t-text) focus-visible:outline-2 focus-visible:outline-(--t-accent)"
       >
         {clock}
       </button>
@@ -188,7 +188,7 @@ export default function TranscriptChat({
                   {onEditTurn && !isLive && (
                     <button
                       type="button"
-                      aria-label={`Edit ${turn.speaker || 'text'}: ${turn.text.slice(0, 40)}`}
+                      aria-label={`Editar ${turn.speaker || 'texto'}: ${turn.text.slice(0, 40)}`}
                       onClick={() => setEditing(i)}
                       disabled={editing !== null}
                       className="flex size-9 shrink-0 items-center justify-center rounded-full text-(--t-muted) transition hover:bg-(--t-border) focus-visible:opacity-100 disabled:invisible group-hover:opacity-100 [@media(hover:hover)]:opacity-0"

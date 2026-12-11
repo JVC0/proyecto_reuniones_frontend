@@ -43,7 +43,7 @@ export default function VoiceTimeline({
           <span
             key={i}
             title={`${turn.speaker} · ${formatClock(t.start)}`}
-            className="absolute inset-y-1 min-w-px rounded-[2px]"
+            className="absolute inset-y-1 min-w-px rounded-xs"
             style={{
               left: percent(t.start),
               width: percent(t.end - t.start),

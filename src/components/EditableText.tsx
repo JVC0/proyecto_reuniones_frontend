@@ -71,7 +71,7 @@ export default function EditableText({
         <span className="min-w-0 truncate">{children ?? value}</span>
         <button
           type="button"
-          aria-label={`Edit ${label}`}
+          aria-label={`Editar ${label}`}
           onClick={start}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40 hover:bg-accent/30"
         >
@@ -100,7 +100,7 @@ export default function EditableText({
         />
         <button
           type="button"
-          aria-label="Save"
+          aria-label="Guardar"
           onClick={save}
           disabled={saving}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary disabled:opacity-60"
@@ -109,7 +109,7 @@ export default function EditableText({
         </button>
         <button
           type="button"
-          aria-label="Cancel"
+          aria-label="Cancelar"
           onClick={cancel}
           disabled={saving}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40 hover:bg-accent/30"

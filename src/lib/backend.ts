@@ -11,40 +11,117 @@ async function sessionHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const UNREACHABLE = 'No se pudo contactar con el servidor de transcripción.';
+
+async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
+  const headers = {
+    ...(await sessionHeader()),
+    'X-API-Key': API_KEY,
+    'ngrok-skip-browser-warning': '1',
+    ...init.headers,
+  };
+  return fetch(`${API_URL.replace(/\/+$/, '')}${path}`, { ...init, headers }).catch(() => {
+    throw new Error(UNREACHABLE);
+  });
+}
+
+/** The message FastAPI puts in `detail`, or `fallback` when there is none. */
+function errorDetail(data: unknown, fallback: string): string {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  return typeof detail === 'string' ? detail : fallback;
+}
+
 export interface ProcessOptions {
   numHablantes?: number | null;
 }
 
-export async function processMeeting(
+interface ProcessingState {
+  state?: string | null;
+  error?: unknown;
+}
+
+const IN_PROGRESS = 'En proceso';
+const POLL_MS = 5000;
+const MAX_FAILED_POLLS = 12;
+
+// Se guarda fuera de los componentes para que salir de la reunión y volver no lance otra.
+const running = new Map<number, Promise<unknown>>();
+
+export const isProcessing = (meetingId: number) => running.has(meetingId);
+
+/** Mientras una reunión se procesa, llamar otra vez devuelve la misma ejecución. */
+export function processMeeting(meetingId: number, options?: ProcessOptions): Promise<unknown> {
+  let run = running.get(meetingId);
+  if (!run) {
+    run = startProcessing(meetingId, options).finally(() => running.delete(meetingId));
+    running.set(meetingId, run);
+  }
+  return run;
+}
+
+async function startProcessing(
   meetingId: number,
   { numHablantes }: ProcessOptions = {},
 ): Promise<unknown> {
-  if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
-
-  const apiBase = API_URL.replace(/\/+$/, '');
   const params = new URLSearchParams();
   if (numHablantes && numHablantes >= 1) params.set('num_hablantes', String(numHablantes));
   const query = params.size ? `?${params}` : '';
-  const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/procesar${query}`, {
+  // La transcripción local tarda: se renueva la sesión para que no caduque a medias.
+  await supabase.auth.refreshSession().catch(() => {});
+  const respuesta = await apiFetch(`/reuniones/${meetingId}/procesar${query}`, {
     method: 'POST',
-    headers: {
-      ...(await sessionHeader()),
-      'X-API-Key': API_KEY,
-      'ngrok-skip-browser-warning': '1',
-    },
-  }).catch(() => {
-    throw new Error(
-      'No se pudo contactar con el servidor de transcripción. La reunión está guardada: ábrela y pulsa “Transcribir”.',
-    );
+  }).catch((err: Error) => {
+    throw new Error(`${err.message} La reunión está guardada, pero sin transcripción.`);
   });
 
   if (!respuesta.ok) {
-    throw new Error(`Error al procesar: ${await respuesta.text()}`);
+    // Already running (a second click, or another tab): wait for that run instead.
+    if (respuesta.status === 409 && (await fetchState(meetingId))?.state === IN_PROGRESS) {
+      return waitForProcessing(meetingId);
+    }
+    const data = await respuesta.json().catch(() => null);
+    throw new Error(`Error al procesar: ${errorDetail(data, `código ${respuesta.status}`)}`);
   }
 
-  const data = await respuesta.json().catch(() => null);
-  console.log('Procesamiento terminado:', data);
-  return data;
+  // 202: it carries on in the background. Anything else means it has already finished.
+  if (respuesta.status !== 202) return respuesta.json().catch(() => null);
+  return waitForProcessing(meetingId);
+}
+
+/** Null when the server can't be reached or doesn't answer with a state. */
+async function fetchState(meetingId: number): Promise<ProcessingState | null> {
+  try {
+    const respuesta = await apiFetch(`/reuniones/${meetingId}/estado`);
+    return respuesta.ok ? ((await respuesta.json()) as ProcessingState) : null;
+  } catch {
+    return null;
+  }
+}
+
+// El servidor transcribe en segundo plano; se pregunta hasta que termina.
+async function waitForProcessing(meetingId: number): Promise<unknown> {
+  let failures = 0;
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    const data = await fetchState(meetingId);
+
+    if (!data) {
+      if (++failures >= MAX_FAILED_POLLS) {
+        throw new Error('Se perdió la conexión con el servidor de transcripción.');
+      }
+      continue;
+    }
+    failures = 0;
+    if (data.state === 'error') {
+      throw new Error(
+        typeof data.error === 'string'
+          ? `Error al procesar: ${data.error}`
+          : 'El servidor no pudo transcribir la reunión. Inténtalo de nuevo.',
+      );
+    }
+    if (data.state !== IN_PROGRESS) return data;
+  }
 }
 
 export interface MeetingAnswer {
@@ -54,27 +131,14 @@ export interface MeetingAnswer {
 }
 
 export async function askMeeting(meetingId: number, pregunta: string): Promise<MeetingAnswer> {
-  if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
-
-  const apiBase = API_URL.replace(/\/+$/, '');
-  const respuesta = await fetch(`${apiBase}/reuniones/${meetingId}/preguntar`, {
+  const respuesta = await apiFetch(`/reuniones/${meetingId}/preguntar`, {
     method: 'POST',
-    headers: {
-      ...(await sessionHeader()),
-      'Content-Type': 'application/json',
-      'X-API-Key': API_KEY,
-      'ngrok-skip-browser-warning': '1',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pregunta }),
   });
 
   const data = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) {
-    const detail = data?.detail;
-    throw new Error(
-      typeof detail === 'string' ? detail : 'No se pudo consultar la reunión',
-    );
-  }
+  if (!respuesta.ok) throw new Error(errorDetail(data, 'No se pudo consultar la reunión'));
   return data as MeetingAnswer;
 }
 
@@ -93,133 +157,7 @@ export interface RecurringTheme {
   meetings: RecurringThemeMeeting[];
 }
 
-type Raw = Record<string, unknown>;
-
-const pick = (obj: Raw, keys: string[]): unknown => {
-  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null) return obj[k];
-  return undefined;
-};
-
-function toMeeting(raw: unknown): RecurringThemeMeeting | null {
-  if (typeof raw === 'number') return { id: raw, titulo: null, created_at: null, evidence: [] };
-  if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Raw;
-  const id = Number(pick(r, ['id', 'doc_id', 'reunion_id']));
-  if (!Number.isFinite(id)) return null;
-  const titulo = pick(r, ['titulo', 'title', 'nombre']);
-  const fecha = pick(r, ['created_at', 'fecha']);
-  return {
-    id,
-    titulo: typeof titulo === 'string' ? titulo : null,
-    created_at: typeof fecha === 'string' ? fecha : null,
-    evidence: [],
-  };
-}
-
-function toTheme(raw: unknown, index: number): RecurringTheme | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Raw;
-  const name = pick(r, ['name', 'nombre', 'tema', 'titulo']);
-  if (typeof name !== 'string' || !name.trim()) return null;
-  const description = pick(r, ['description', 'descripcion']);
-  const list = pick(r, ['reuniones', 'docs', 'meetings']);
-  const meetings = Array.isArray(list)
-    ? list.map(toMeeting).filter((m): m is RecurringThemeMeeting => m !== null)
-    : [];
-  const rawCount = Number(
-    pick(r, ['num_reuniones', 'total_reuniones', 'reuniones_count', 'count', 'total', 'veces']),
-  );
-  const id = pick(r, ['id', 'theme_id', 'tema_id']);
-  return {
-    id: typeof id === 'number' || typeof id === 'string' ? id : `${index}-${name}`,
-    name: name.trim(),
-    description: typeof description === 'string' && description.trim() ? description : null,
-    count: Number.isFinite(rawCount) && rawCount > 0 ? rawCount : meetings.length,
-    meetings,
-  };
-}
-
-export async function fetchRecurringThemes(workspaceId: string): Promise<RecurringTheme[]> {
-  if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
-
-  const apiBase = API_URL.replace(/\/+$/, '');
-  const respuesta = await fetch(
-    `${apiBase}/workspaces/${encodeURIComponent(workspaceId)}/temas-recurrentes`,
-    {
-      headers: {
-        'X-API-Key': API_KEY,
-        'ngrok-skip-browser-warning': '1',
-      },
-    },
-  );
-
-  const data = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) {
-    const detail = data?.detail;
-    throw new Error(typeof detail === 'string' ? detail : 'No se pudieron cargar los temas');
-  }
-
-  const list: unknown = Array.isArray(data) ? data : (data?.temas ?? data?.themes ?? []);
-  const themes = (Array.isArray(list) ? list : [])
-    .map(toTheme)
-    .filter((t): t is RecurringTheme => t !== null)
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-
-  try {
-    return await addMeetingDetails(themes);
-  } catch (err) {
-    console.warn('No se pudieron cargar los detalles de los temas:', err);
-    return themes;
-  }
-}
-
 const cleanQuote = (q: string) => q.trim().replace(/^[«"“']+|[»"”']+$/g, '').trim();
-
-async function addMeetingDetails(themes: RecurringTheme[]): Promise<RecurringTheme[]> {
-  const docIds = [...new Set(themes.flatMap((t) => t.meetings.map((m) => m.id)))];
-  const themeIds = themes.map((t) => Number(t.id)).filter(Number.isFinite);
-  if (docIds.length === 0) return themes;
-
-  const [docs, links] = await Promise.all([
-    supabase.from(MEETINGS_TABLE).select('id, titulo, created_at').in('id', docIds),
-    themeIds.length
-      ? supabase
-          .from('doc_themes')
-          .select('doc_id, theme_id, evidence')
-          .in('theme_id', themeIds)
-          .in('doc_id', docIds)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (docs.error) throw docs.error;
-  if (links.error) throw links.error;
-
-  const docById = new Map(
-    (docs.data as { id: number; titulo: string | null; created_at: string }[]).map((d) => [
-      d.id,
-      d,
-    ]),
-  );
-  const evidenceFor = new Map<string, string[]>();
-  for (const row of (links.data ?? []) as { doc_id: number; theme_id: number; evidence: unknown }[]) {
-    const quotes = Array.isArray(row.evidence)
-      ? row.evidence.filter((q): q is string => typeof q === 'string').map(cleanQuote).filter(Boolean)
-      : [];
-    evidenceFor.set(`${row.theme_id}:${row.doc_id}`, quotes);
-  }
-
-  return themes.map((t) => ({
-    ...t,
-    meetings: t.meetings.map((m) => {
-      const doc = docById.get(m.id);
-      return {
-        ...m,
-        titulo: m.titulo ?? doc?.titulo ?? null,
-        created_at: m.created_at ?? doc?.created_at ?? null,
-        evidence: evidenceFor.get(`${t.id}:${m.id}`) ?? m.evidence,
-      };
-    }),
-  }));
-}
 
 const MIN_THEME_MEETINGS = 2;
 

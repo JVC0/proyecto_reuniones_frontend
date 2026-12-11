@@ -43,7 +43,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
     try {
       await connectGoogle();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not connect Google.');
+      notify(err instanceof Error ? err.message : 'No se pudo conectar Google.');
       setGoogleBusy(false);
     }
   }
@@ -54,9 +54,9 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
     try {
       await disconnectGoogle(google);
       setGoogle(null);
-      notify('Google account disconnected');
+      notify('Cuenta de Google desconectada');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not disconnect Google.');
+      notify(err instanceof Error ? err.message : 'No se pudo desconectar Google.');
     } finally {
       setGoogleBusy(false);
     }
@@ -74,10 +74,10 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
       if (name !== profile.username) next = await updateProfile(profile.id, { username: name });
       if (file) next = await uploadAvatar(profile.id, file);
       onSaved(next);
-      notify('Profile updated');
+      notify('Perfil actualizado');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save the profile.';
-      if (/username/i.test(msg)) setError(msg);
+      const msg = err instanceof Error ? err.message : 'No se pudo guardar el perfil.';
+      if (/nombre de usuario/i.test(msg)) setError(msg);
       else notify(msg);
     } finally {
       setSaving(false);
@@ -95,7 +95,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
         disabled={busy}
       />
       <Field
-        label="Username"
+        label="Nombre de usuario"
         icon={UserIcon}
         autoComplete="username"
         autoCapitalize="none"
@@ -111,7 +111,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
       <p className="-mt-3 pl-4 text-xs text-primary">{profile.email}</p>
 
       <section
-        aria-label="Google account"
+        aria-label="Cuenta de Google"
         className="flex flex-col gap-3 rounded-lg border border-accent bg-background p-4"
       >
         <div className="flex items-center gap-3">
@@ -119,13 +119,13 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
             G
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-dark">Google account</p>
+            <p className="text-sm font-semibold text-dark">Cuenta de Google</p>
             <p className="truncate text-xs text-primary">
               {google === undefined
-                ? 'Checking…'
+                ? 'Comprobando…'
                 : google
-                  ? `Connected${google.email ? ` as ${google.email}` : ''}`
-                  : 'Not connected'}
+                  ? `Conectada${google.email ? ` como ${google.email}` : ''}`
+                  : 'Sin conectar'}
             </p>
           </div>
 
@@ -139,7 +139,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
                 disabled={busy}
                 className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-primary hover:bg-accent/30 active:bg-accent/40 disabled:opacity-60"
               >
-                Disconnect
+                Desconectar
               </button>
             )
           ) : (
@@ -149,20 +149,20 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
               disabled={busy}
               className="flex h-9 min-w-22 shrink-0 items-center justify-center rounded-full border-[1.5px] border-primary px-3 text-xs font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
             >
-              {googleBusy ? <Spinner className="size-4 text-primary" /> : 'Connect'}
+              {googleBusy ? <Spinner className="size-4 text-primary" /> : 'Conectar'}
             </button>
           )}
         </div>
 
         {google && !google.canDisconnect && (
           <p className="text-xs text-primary">
-            You sign in with Google, so it can't be disconnected.
+            Entras con Google, así que no se puede desconectar.
           </p>
         )}
       </section>
 
       <SubmitButton loading={saving} disabled={busy}>
-        Save
+        Guardar
       </SubmitButton>
     </form>
   );
