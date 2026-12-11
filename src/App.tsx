@@ -51,7 +51,13 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'SIGNED_OUT') setSignedOut(true);
+      if (event === 'SIGNED_OUT') {
+        setSignedOut(true);
+        // Chats with the assistant must not be left for the next account in this tab.
+        try {
+          sessionStorage.clear();
+        } catch {}
+      }
       if (event === 'SIGNED_IN') setSignedOut(false);
       setSession(s);
     });

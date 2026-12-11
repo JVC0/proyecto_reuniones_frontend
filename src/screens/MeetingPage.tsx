@@ -20,6 +20,7 @@ import MeetingChat from '../components/MeetingChat';
 import SegmentedControl from '../components/SegmentedControl';
 import PanelHeader from '../components/PanelHeader';
 import { formatDate } from '../lib/format';
+import { processMeeting } from '../lib/backend';
 import {
   canEdit,
   fetchMeeting,
@@ -79,6 +80,18 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
     notify('Cambios guardados');
   };
 
+  const waitForTranscription = async () => {
+    await processMeeting(meetingId);
+    const updated = await fetchMeeting(meetingId, userId);
+    if (!updated) return;
+    // It takes minutes: another meeting may be on screen by now.
+    setState((current) =>
+      current.status === 'ready' && current.meeting.id === updated.id
+        ? { status: 'ready', meeting: updated }
+        : current,
+    );
+  };
+
   const meeting = state.status === 'ready' ? state.meeting : null;
   const hasTranscript = !!meeting?.texto_bruto?.trim();
   const activeTab: Tab = hasTranscript ? tab : 'detalle';
@@ -95,7 +108,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
 
       {(state.status === 'error' || state.status === 'missing') && (
         <div className="mx-auto mt-12 w-full max-w-md px-4">
-          <div className="rounded-2xl border border-accent/60 bg-surface p-8 text-center shadow-sm">
+          <div className="rounded-xl border border-accent/60 bg-surface p-8 text-center shadow-sm">
             <p className="font-semibold text-dark">
               {state.status === 'missing'
                 ? 'Esta reunión no existe o no tienes acceso.'
@@ -125,11 +138,11 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               Mis reuniones
             </Link>
             <div className="flex items-start gap-2">
-              <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
+              <h1 className="min-w-0 flex-1 text-2xl font-bold text-dark sm:text-3xl">
                 {canEdit(meeting) ? (
                   <EditableText
                     value={meeting.titulo?.trim() ?? ''}
-                    label="title"
+                    label="título"
                     validate={(v) => (v ? null : 'El título no puede estar vacío.')}
                     onSave={(titulo) => save(meeting, { titulo })}
                   >
@@ -171,11 +184,6 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                   <span className="ml-1">Privada</span>
                 </Badge>
               )}
-              {meeting.texto_bruto ? (
-                <Badge tone="ok">Transcrita</Badge>
-              ) : (
-                <Badge tone="pending">Transcripción pendiente</Badge>
-              )}
             </div>
             <div className={`mt-3 ${chatOnPhone ? 'hidden lg:block' : ''}`}>
               <TagEditor
@@ -214,16 +222,22 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               label="Detalle de la reunión"
               icon={<FileTextIcon size={18} />}
               title="Detalle"
-              subtitle="Audio, hablantes y transcripción"
+              hideHeader={!!meeting.video_path}
+              subtitle={meeting.video_path ? 'Vídeo, hablantes y transcripción' : 'Audio, hablantes y transcripción'}
             >
-              <div className="flex-1 px-5 py-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
-                <MeetingDetail meeting={meeting} onSave={(patch) => save(meeting, patch)} />
+              <div className="flex-1 lg:min-h-0">
+                <MeetingDetail
+                  key={meeting.id}
+                  meeting={meeting}
+                  onSave={(patch) => save(meeting, patch)}
+                  onProcessing={waitForTranscription}
+                />
               </div>
             </Panel>
 
             <section
               aria-label="Asistente"
-              className={`${activeTab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+              className={`${activeTab === 'chat' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-accent/60 bg-surface lg:flex`}
             >
               {hasTranscript ? (
                 <MeetingChat meetingId={meeting.id} />
@@ -235,7 +249,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                     subtitle="Respuestas basadas en la transcripción"
                   />
                   <div className="m-auto flex max-w-xs flex-col items-center px-6 py-10 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-light text-primary">
+                    <span className="flex size-12 items-center justify-center rounded-xl bg-light text-primary">
                       <LockIcon size={22} />
                     </span>
                     <p className="mt-4 font-semibold text-dark">Asistente no disponible</p>
@@ -266,22 +280,9 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
   );
 }
 
-function Badge({
-  children,
-  tone = 'neutral',
-}: {
-  children: ReactNode;
-  tone?: 'neutral' | 'ok' | 'pending';
-}) {
-  const styles = {
-    neutral: 'border-accent bg-light text-dark',
-    ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    pending: 'border-accent bg-background text-primary italic',
-  };
+function Badge({ children }: { children: ReactNode }) {
   return (
-    <span
-      className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${styles[tone]}`}
-    >
+    <span className="inline-flex h-6 items-center rounded-full border border-accent bg-light px-2.5 text-xs font-semibold text-dark">
       {children}
     </span>
   );
@@ -293,16 +294,18 @@ interface PanelProps {
   icon: ReactNode;
   title: string;
   subtitle: string;
+  /** A video needs the height the header would take. */
+  hideHeader?: boolean;
   children: ReactNode;
 }
 
-function Panel({ hidden, label, icon, title, subtitle, children }: PanelProps) {
+function Panel({ hidden, label, icon, title, subtitle, hideHeader, children }: PanelProps) {
   return (
     <section
       aria-label={label}
-      className={`${hidden ? 'hidden' : 'flex'} flex-1 flex-col rounded-2xl lg:min-h-0 lg:overflow-hidden border border-accent/60 bg-surface shadow-[0_1px_2px_rgba(79,65,16,0.06),0_8px_24px_rgba(79,65,16,0.08)] lg:flex`}
+      className={`${hidden ? 'hidden' : 'flex'} flex-1 flex-col rounded-xl lg:min-h-0 lg:overflow-hidden border border-accent/60 bg-surface lg:flex`}
     >
-      <div className="hidden lg:block">
+      <div className={hideHeader ? 'hidden' : 'hidden lg:block'}>
         <PanelHeader icon={icon} title={title} subtitle={subtitle} />
       </div>
       {children}

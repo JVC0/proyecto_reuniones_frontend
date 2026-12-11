@@ -112,7 +112,7 @@ export default function DayPicker({ value, onChange, markedDays }: DayPickerProp
       }}
     >
       <div
-        className={`flex h-11 items-center rounded-[14px] border bg-background text-sm transition ${
+        className={`flex h-11 items-center rounded-lg border bg-background text-sm transition ${
           open || value ? 'border-primary' : 'border-accent'
         }`}
       >
@@ -122,7 +122,7 @@ export default function DayPicker({ value, onChange, markedDays }: DayPickerProp
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={value ? `Día: ${longDay.format(parseDay(value))}` : 'Filtrar por día'}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-[14px] pl-3 pr-2 text-left focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pl-3 pr-2 text-left focus-visible:outline-2 focus-visible:outline-primary"
         >
           <CalendarIcon size={18} className="shrink-0 text-primary" />
           <span className={`truncate ${value ? 'font-semibold text-dark' : 'text-primary/80'}`}>
@@ -145,7 +145,7 @@ export default function DayPicker({ value, onChange, markedDays }: DayPickerProp
         <div
           role="dialog"
           aria-label="Elegir día"
-          className="absolute left-0 top-full z-30 mt-2 w-74 rounded-2xl border border-accent bg-surface p-3 shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
+          className="absolute left-0 top-full z-30 mt-2 w-74 rounded-xl border border-accent bg-surface p-3 shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
         >
           <div className="mb-2 flex items-center gap-1">
             <button

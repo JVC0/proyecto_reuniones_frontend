@@ -5,6 +5,8 @@ export interface WorkspacesValue {
   workspaces: Workspace[];
   loaded: boolean;
   reload: () => void;
+  /** Shows a just-created workspace without waiting for the reload. */
+  add: (workspace: Workspace) => void;
   byId: (id: string | null | undefined) => Workspace | undefined;
 }
 
@@ -41,10 +43,17 @@ export function useWorkspacesState(userId: string): WorkspacesValue {
   }, [userId, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const add = useCallback(
+    (ws: Workspace) =>
+      setWorkspaces((list) =>
+        [...list.filter((w) => w.id !== ws.id), ws].sort((a, b) => a.name.localeCompare(b.name)),
+      ),
+    [],
+  );
   const byId = useCallback(
     (id: string | null | undefined) => (id ? workspaces.find((w) => w.id === id) : undefined),
     [workspaces],
   );
 
-  return { workspaces, loaded, reload, byId };
+  return { workspaces, loaded, reload, add, byId };
 }

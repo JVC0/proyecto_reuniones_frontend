@@ -37,7 +37,7 @@ export default function Field({
           onChange={(e) => onChange(e.target.value)}
           placeholder=" "
           aria-invalid={!!error}
-          className={`peer block h-14 w-full rounded-[14px] border bg-background pl-12 pr-12 pt-4 text-base text-dark outline-hidden transition-colors ${
+          className={`peer block h-14 w-full rounded-lg border bg-background pl-12 pr-12 pt-4 text-base text-dark outline-hidden transition-colors ${
             error
               ? 'border-red-700 focus:border-2 focus:border-red-700'
               : 'border-accent focus:border-2 focus:border-primary'
@@ -56,7 +56,7 @@ export default function Field({
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-primary active:bg-accent/40"
           >
             {show ? <EyeOffIcon size={22} /> : <EyeIcon size={22} />}

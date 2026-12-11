@@ -41,8 +41,8 @@ function NavItem({
       aria-current={active ? 'page' : undefined}
       className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
         active
-          ? 'bg-white/10 text-on-chrome before:absolute before:inset-y-2 before:left-0 before:w-0.75 before:rounded-full before:bg-accent'
-          : 'text-on-chrome/75 hover:bg-white/5 hover:text-on-chrome'
+          ? 'marker font-semibold'
+          : 'text-on-chrome/75 hover:bg-on-chrome/8 hover:text-on-chrome'
       }`}
     >
       {children}
@@ -95,17 +95,20 @@ export default function AppShell({ session, notify }: AppShellProps) {
   const closeDrawer = () => setDrawerOpen(false);
 
   const sidebar = (
-    <nav aria-label="Principal" className="flex h-full flex-col bg-chrome text-on-chrome">
+    <nav
+      aria-label="Principal"
+      className="flex h-full flex-col border-r border-on-chrome/10 bg-chrome text-on-chrome"
+    >
       <div className="flex h-16 shrink-0 items-center gap-3 px-5">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-on-accent">
+        <span className="flex size-9 items-center justify-center rounded-xl marker">
           <MicIcon size={20} />
         </span>
-        <span className="flex-1 text-[17px] font-bold tracking-tight">Reuniones</span>
+        <span className="flex-1 font-display text-xl font-bold tracking-tight">Reuniones</span>
         <button
           type="button"
           aria-label="Cerrar menú"
           onClick={closeDrawer}
-          className="flex size-9 items-center justify-center rounded-lg text-on-chrome/70 hover:bg-white/10 lg:hidden"
+          className="flex size-9 items-center justify-center rounded-lg text-on-chrome/70 hover:bg-on-chrome/10 lg:hidden"
         >
           <CloseIcon size={20} />
         </button>
@@ -130,7 +133,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
         </NavItem>
 
         <div className="flex items-center pb-1 pl-3 pr-1 pt-5">
-          <p className="flex-1 text-[11px] font-semibold uppercase tracking-wider text-on-chrome/50">
+          <p className="flex-1 text-[11px] font-semibold text-on-chrome/65">
             Espacios de trabajo
           </p>
           <button
@@ -140,13 +143,13 @@ export default function AppShell({ session, notify }: AppShellProps) {
               setNewWorkspaceOpen(true);
               closeDrawer();
             }}
-            className="flex size-8 items-center justify-center rounded-lg text-on-chrome/70 hover:bg-white/10 hover:text-on-chrome"
+            className="flex size-8 items-center justify-center rounded-lg text-on-chrome/70 hover:bg-on-chrome/10 hover:text-on-chrome"
           >
             <PlusIcon size={18} />
           </button>
         </div>
         {workspacesState.loaded && workspacesState.workspaces.length === 0 && (
-          <p className="px-3 py-1 text-xs text-on-chrome/50">
+          <p className="px-3 py-1 text-xs text-on-chrome/65">
             Crea un espacio para compartir reuniones con otras personas.
           </p>
         )}
@@ -160,13 +163,13 @@ export default function AppShell({ session, notify }: AppShellProps) {
             <FolderIcon size={18} />
             <span className="min-w-0 flex-1 truncate">{ws.name}</span>
             {ws.role !== 'owner' && (
-              <UsersIcon size={14} className="shrink-0 text-on-chrome/50" />
+              <UsersIcon size={14} className="shrink-0 text-on-chrome/65" />
             )}
           </NavItem>
         ))}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 p-3">
+      <div className="shrink-0 border-t border-on-chrome/15 p-3">
         <button
           type="button"
           onClick={() => {
@@ -175,7 +178,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
           }}
           disabled={!profile}
           aria-label="Editar perfil"
-          className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-white/5 disabled:opacity-60"
+          className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-on-chrome/8 disabled:opacity-60"
         >
           <Avatar url={profile?.avatar_url} name={profile?.username} size={36} />
           <span className="min-w-0 flex-1">
@@ -189,7 +192,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
         <button
           type="button"
           onClick={() => supabase.auth.signOut()}
-          className="mt-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-on-chrome/75 transition hover:bg-white/5 hover:text-on-chrome"
+          className="mt-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-on-chrome/75 transition hover:bg-on-chrome/8 hover:text-on-chrome"
         >
           <LogoutIcon size={18} />
           Cerrar sesión
@@ -228,14 +231,14 @@ export default function AppShell({ session, notify }: AppShellProps) {
             aria-label="Abrir menú"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10"
+            className="flex size-11 items-center justify-center rounded-lg hover:bg-on-chrome/10"
           >
             <MenuIcon size={22} />
           </button>
-          <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-on-accent">
+          <span className="flex size-8 items-center justify-center rounded-lg marker">
             <MicIcon size={18} />
           </span>
-          <span className="text-[17px] font-bold tracking-tight">Reuniones</span>
+          <span className="font-display text-xl font-bold tracking-tight">Reuniones</span>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

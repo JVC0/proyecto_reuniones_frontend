@@ -82,7 +82,7 @@ export default function ShareMeetingDialog({
                 setCreating(false);
                 move(value || null);
               }}
-              className="h-11 min-w-0 flex-1 rounded-[10px] border border-accent bg-background px-3 text-base font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60 sm:text-sm"
+              className="h-11 min-w-0 flex-1 rounded-md border border-accent bg-background px-3 text-base font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60 sm:text-sm"
             >
               <option value={PRIVATE}>Privada (solo tú)</option>
               {targets.map((w) => (
@@ -95,7 +95,7 @@ export default function ShareMeetingDialog({
             {moving && <Spinner className="text-primary" />}
           </div>
         ) : (
-          <p className="rounded-[10px] bg-background px-3 py-2.5 text-sm text-dark">
+          <p className="rounded-md bg-background px-3 py-2.5 text-sm text-dark">
             {workspace ? (
               <>
                 Compartida en <strong>{workspace.name}</strong>
@@ -110,7 +110,7 @@ export default function ShareMeetingDialog({
         )}
 
         {creating && (
-          <div className="rounded-[14px] border border-accent p-4">
+          <div className="rounded-lg border border-accent p-4">
             <NewWorkspaceForm
               userId={userId}
               initialName={meetingTitle(meeting)}
@@ -127,7 +127,7 @@ export default function ShareMeetingDialog({
       </section>
 
       {!workspaceId && !creating && (
-        <p className="flex items-start gap-2 rounded-[10px] bg-background p-3 text-sm text-primary">
+        <p className="flex items-start gap-2 rounded-md bg-background p-3 text-sm text-primary">
           <LockIcon size={18} className="mt-0.5 shrink-0" />
           Esta reunión es privada. Elige un espacio de trabajo para compartirla con sus miembros.
         </p>
@@ -157,7 +157,7 @@ export default function ShareMeetingDialog({
       <button
         type="button"
         onClick={copyLink}
-        className="flex h-11 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-primary bg-background text-sm font-semibold text-dark transition active:scale-[0.99]"
+        className="flex h-11 items-center justify-center gap-2 rounded-lg border-[1.5px] border-primary bg-background text-sm font-semibold text-dark transition active:scale-[0.99]"
       >
         {copied ? <CheckIcon size={18} /> : <LinkIcon size={18} />}
         {copied ? 'Enlace copiado' : 'Copiar enlace'}

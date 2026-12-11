@@ -35,14 +35,14 @@ const USERNAME_RE = /^[A-Za-z0-9._]{3,30}$/;
 
 export function validateUsername(value: string): string | null {
   const v = value.trim();
-  if (!v) return 'Enter a username';
-  if (!USERNAME_RE.test(v)) return '3–30 characters: letters, numbers, "." or "_"';
+  if (!v) return 'Escribe un nombre de usuario';
+  if (!USERNAME_RE.test(v)) return 'De 3 a 30 caracteres: letras, números, "." o "_"';
   return null;
 }
 
 export function validateAvatar(file: File): string | null {
-  if (!file.type.startsWith('image/')) return 'Choose an image file.';
-  if (file.size > MAX_AVATAR_BYTES) return 'The image must be 2 MB or smaller.';
+  if (!file.type.startsWith('image/')) return 'Elige un archivo de imagen.';
+  if (file.size > MAX_AVATAR_BYTES) return 'La imagen debe pesar 2 MB o menos.';
   return null;
 }
 
@@ -57,7 +57,7 @@ export async function updateProfile(
     .select(COLUMNS)
     .single();
   if (error) {
-    if (error.code === '23505') throw new Error('That username is already taken.');
+    if (error.code === '23505') throw new Error('Ese nombre de usuario ya existe.');
     throw new Error(error.message);
   }
   return data as Profile;
@@ -71,7 +71,7 @@ export async function uploadAvatar(userId: string, file: File): Promise<Profile>
   const { error } = await supabase.storage
     .from(AVATAR_BUCKET)
     .upload(path, file, { upsert: true, contentType: file.type });
-  if (error) throw new Error(`Could not upload the image: ${error.message}`);
+  if (error) throw new Error(`No se pudo subir la imagen: ${error.message}`);
 
   await removeOldAvatars(userId);
 

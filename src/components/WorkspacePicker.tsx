@@ -17,7 +17,7 @@ interface WorkspacePickerProps {
 }
 
 const inputClass =
-  'h-12 min-w-0 flex-1 rounded-[14px] border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary disabled:opacity-60';
+  'h-12 min-w-0 flex-1 rounded-lg border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary disabled:opacity-60';
 
 export default function WorkspacePicker({
   userId,
@@ -98,7 +98,7 @@ export default function WorkspacePicker({
             type="button"
             onClick={create}
             disabled={saving}
-            className="flex h-12 min-w-20 shrink-0 items-center justify-center rounded-[14px] bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-60"
+            className="flex h-12 min-w-20 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-60"
           >
             {saving ? <Spinner className="size-4 text-on-primary" /> : 'Crear'}
           </button>
@@ -132,7 +132,7 @@ export default function WorkspacePicker({
             type="button"
             onClick={() => setAdding(true)}
             disabled={disabled}
-            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition hover:bg-light disabled:opacity-60"
+            className="flex h-12 shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition hover:bg-light disabled:opacity-60"
           >
             <PlusIcon size={18} className="text-primary" />
             Nuevo

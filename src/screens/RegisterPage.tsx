@@ -45,8 +45,8 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
     const next: RegisterErrors = {
       username: validateUsername(username),
       email: validateEmail(email),
-      password: validatePassword(password, 'Enter a password'),
-      confirm: confirm !== password ? 'Passwords do not match' : null,
+      password: validatePassword(password, 'Escribe una contraseña'),
+      confirm: confirm !== password ? 'Las contraseñas no coinciden' : null,
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
@@ -64,22 +64,22 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       if (error) {
         notify(
           /database error/i.test(error.message)
-            ? 'That username is already taken. Try a different one.'
+            ? 'Ese nombre de usuario ya existe. Prueba con otro.'
             : error.message,
         );
       } else if (data.session && data.user) {
         if (avatar) {
           await uploadAvatar(data.user.id, avatar).catch(() =>
-            notify('Account created, but the profile picture could not be uploaded.'),
+            notify('Cuenta creada, pero no se pudo subir la foto.'),
           );
         }
       } else if (!data.session) {
         if (avatar) await savePendingAvatar(email.trim(), avatar);
-        notify('Account created! Check your email to confirm it.');
+        notify('Cuenta creada. Confírmala desde tu correo.');
         navigate('/login');
       }
     } catch {
-      notify('Something went wrong. Please try again.');
+      notify('Algo ha fallado. Inténtalo de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -88,13 +88,13 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
   return (
     <AuthLayout
       icon={UserPlusIcon}
-      title="Create account"
-      subtitle="Fill in your details to get started"
+      title="Crear cuenta"
+      subtitle="Rellena tus datos para empezar."
       header={
         <div className="px-2 pt-2">
           <Link
             to="/login"
-            aria-label="Back"
+            aria-label="Volver"
             className="flex h-12 w-12 items-center justify-center rounded-full text-dark active:bg-accent/40"
           >
             <BackIcon size={26} />
@@ -103,12 +103,12 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       }
       footer={
         <>
-          <span>Already have an account?</span>
+          <span>¿Ya tienes cuenta?</span>
           <Link
             to="/login"
             className="ml-1 rounded-sm px-2 py-2 font-bold text-primary active:bg-accent/40"
           >
-            Log in
+            Entrar
           </Link>
         </>
       }
@@ -116,7 +116,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <AvatarPicker file={avatar} onChange={setAvatar} disabled={loading} />
         <Field
-          label="Username"
+          label="Nombre de usuario"
           icon={UserIcon}
           autoComplete="username"
           autoCapitalize="none"
@@ -130,7 +130,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           error={errors.username ?? undefined}
         />
         <Field
-          label="Email"
+          label="Correo"
           icon={MailIcon}
           type="email"
           inputMode="email"
@@ -144,7 +144,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           error={errors.email ?? undefined}
         />
         <Field
-          label="Password"
+          label="Contraseña"
           icon={LockIcon}
           password
           autoComplete="new-password"
@@ -157,7 +157,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           error={errors.password ?? undefined}
         />
         <Field
-          label="Confirm password"
+          label="Repite la contraseña"
           icon={LockResetIcon}
           password
           autoComplete="new-password"
@@ -170,10 +170,10 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
           error={errors.confirm ?? undefined}
         />
         <SubmitButton loading={loading} className="mt-2">
-          Register
+          Crear cuenta
         </SubmitButton>
       </form>
-      <GoogleSection label="Sign up with Google" notify={notify} disabled={loading} />
+      <GoogleSection label="Registrarse con Google" notify={notify} disabled={loading} />
     </AuthLayout>
   );
 }

@@ -20,7 +20,7 @@ export default function Avatar({ url, name, size = 40, className = '' }: AvatarP
       {showImage ? (
         <img
           src={url}
-          alt={name ? `${name}'s profile picture` : 'Profile picture'}
+          alt={name ? `Foto de perfil de ${name}` : 'Foto de perfil'}
           className="size-full object-cover"
           onError={() => setFailedUrl(url)}
         />

@@ -8,7 +8,7 @@ export function formatClock(seconds: number): string {
 }
 
 export function formatDate(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString('es', {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

@@ -26,7 +26,7 @@ export function parseTranscript(raw: string): Turn[] {
 
 export function replaceTurnText(raw: string, turnIndex: number, newText: string): string {
   const turn = parseTranscript(raw)[turnIndex];
-  if (!turn) throw new Error('That part of the transcription no longer exists.');
+  if (!turn) throw new Error('Esa parte de la transcripción ya no existe.');
   const lines = raw.split(/\r?\n/);
   const textLines = newText.trim().split(/\r?\n/);
 
@@ -41,10 +41,10 @@ export function replaceTurnText(raw: string, turnIndex: number, newText: string)
 
 export function validateTurnText(text: string, hasSpeaker: boolean): string | null {
   const lines = text.trim().split(/\r?\n/);
-  if (!lines[0]) return 'The text cannot be empty.';
+  if (!lines[0]) return 'El texto no puede estar vacío.';
   const checked = hasSpeaker ? lines.slice(1) : lines;
   if (checked.some((l) => TURN_START.test(l))) {
-    return 'A line cannot start with "Name:" because that would create a new speaker.';
+    return 'Una línea no puede empezar por "Nombre:" porque crearía un hablante nuevo.';
   }
   return null;
 }
@@ -56,8 +56,9 @@ export function listSpeakers(turns: Turn[]): string[] {
 }
 
 export function renameInTranscript(raw: string, from: string, to: string): string {
+  // Split like parseTranscript does: a trailing "\r" would stop the pattern from matching.
   return raw
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => {
       const m = line.match(TURN_START);
       return m && m[2].trim() === from ? `${m[1]}${to}${m[3]}${m[4]}` : line;
@@ -74,16 +75,25 @@ export function mergeMentions(text: string, from: string[], into: string): strin
 }
 
 export function renameMentions(text: string, from: string, to: string): string {
-  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'gu'), to);
+  // The new name is matched too, longest first, so renaming "Ana" to "Ana López"
+  // doesn't turn an existing "Ana López" into "Ana López López".
+  const names = [from, to]
+    .sort((a, b) => b.length - a.length)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  // A function, so a "$" in the name is written as typed.
+  return text.replace(
+    new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})(?![\\p{L}\\p{N}])`, 'gu'),
+    () => to,
+  );
 }
 
 export function validateSpeakerName(name: string, current: string, all: string[]): string | null {
   const n = name.trim();
-  if (!n) return 'The name cannot be empty.';
-  if (n.length > 40) return 'Use 40 characters or fewer.';
-  if (n.includes(':')) return 'The name cannot contain ":".';
-  if (n !== current && all.includes(n)) return 'Another speaker already has that name.';
+  if (!n) return 'El nombre no puede estar vacío.';
+  if (n.length > 40) return 'Máximo 40 caracteres.';
+  if (n.includes(':')) return 'El nombre no puede contener ":".';
+  if (n !== current && all.includes(n)) return 'Otro hablante ya tiene ese nombre.';
   return null;
 }
 

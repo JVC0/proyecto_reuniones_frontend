@@ -11,7 +11,7 @@ interface GoogleSectionProps {
 export default function GoogleSection({
   notify,
   disabled = false,
-  label = 'Continue with Google',
+  label = 'Continuar con Google',
 }: GoogleSectionProps) {
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +24,7 @@ export default function GoogleSection({
         setLoading(false);
       }
     } catch {
-      notify('Google sign-in failed. Please try again.');
+      notify('No se pudo entrar con Google. Inténtalo de nuevo.');
       setLoading(false);
     }
   }
@@ -33,14 +33,14 @@ export default function GoogleSection({
     <div className="mt-5">
       <div className="flex items-center">
         <div className="h-px flex-1 bg-primary/40" />
-        <span className="px-3 text-dark">or</span>
+        <span className="px-3 text-dark">o</span>
         <div className="h-px flex-1 bg-primary/40" />
       </div>
       <button
         type="button"
         onClick={handleClick}
         disabled={disabled || loading}
-        className="mt-5 flex h-13 w-full items-center justify-center rounded-[14px] border-[1.5px] border-primary bg-background text-base font-semibold text-dark transition active:scale-[0.99] disabled:opacity-60"
+        className="mt-5 flex h-13 w-full items-center justify-center rounded-lg border-[1.5px] border-primary bg-background text-base font-semibold text-dark transition active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? (
           <Spinner className="text-primary" />

@@ -33,7 +33,7 @@ export default function SpeakerMerge({ speakers, onMerge, onDone }: SpeakerMerge
   }
 
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-[14px] border border-accent bg-background p-3">
+    <div className="mt-2 flex flex-col gap-3 rounded-lg border border-accent bg-background p-3">
       <p className="text-sm text-dark">
         Marca los hablantes que en realidad son la misma persona.
       </p>
@@ -48,7 +48,7 @@ export default function SpeakerMerge({ speakers, onMerge, onDone }: SpeakerMerge
                 aria-pressed={on}
                 onClick={() => toggle(name)}
                 disabled={saving}
-                className={`flex items-center gap-2 rounded-2xl border-[1.5px] px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
+                className={`flex items-center gap-2 rounded-xl border-[1.5px] px-3 py-1.5 text-sm font-semibold transition disabled:opacity-60 ${
                   on ? 'border-primary bg-primary text-on-primary' : 'border-accent text-dark'
                 }`}
               >
@@ -71,7 +71,7 @@ export default function SpeakerMerge({ speakers, onMerge, onDone }: SpeakerMerge
             value={into}
             onChange={(e) => setTarget(e.target.value)}
             disabled={saving}
-            className="h-11 rounded-[14px] border border-accent bg-surface px-3 text-base text-dark outline-hidden focus:border-2 focus:border-primary"
+            className="h-11 rounded-lg border border-accent bg-surface px-3 text-base text-dark outline-hidden focus:border-2 focus:border-primary"
           >
             {selected.map((n) => (
               <option key={n} value={n}>

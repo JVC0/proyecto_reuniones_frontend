@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import {
   ChevronRightIcon,
-  PlusIcon,
-  RefreshIcon,
   TagIcon,
 } from '../components/Icons';
 import Modal from '../components/Modal';
@@ -11,7 +9,6 @@ import Spinner from '../components/Spinner';
 import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
 import { previewDisplay } from '../lib/preview';
 import {
-  fetchRecurringThemes,
   fetchStoredThemes,
   type RecurringTheme,
   type RecurringThemeMeeting,
@@ -24,13 +21,8 @@ const MIN_MEETINGS = 2;
 
 type ThemesState =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | {
-      status: 'ready';
-      themes: RecurringTheme[];
-      refreshing: boolean;
-      backendError?: string;
-    };
+  | { status: 'error' }
+  | { status: 'ready'; themes: RecurringTheme[] };
 
 const meetingLink = (meetingId: number, quote?: string) =>
   quote ? `/reuniones/${meetingId}?cita=${encodeURIComponent(quote)}` : `/reuniones/${meetingId}`;
@@ -47,7 +39,7 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
 
   return (
     <article
-      className={`${className} flex-col rounded-3xl bg-light p-5 shadow-[0_8px_20px_rgba(79,65,16,0.12)]`}
+      className={`${className} flex-col rounded-xl bg-surface p-5 border border-accent`}
     >
       <div className="flex items-start gap-3">
         <h3 className="min-w-0 flex-1 wrap-break-word text-lg font-bold text-dark">{theme.name}</h3>
@@ -75,30 +67,24 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
             </li>
           ))}
           {hidden > 0 && (
-            <li className="px-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-label={`Ver ${hidden} ${hidden === 1 ? 'reunión más' : 'reuniones más'}`}
-                title={`${hidden} ${hidden === 1 ? 'reunión más' : 'reuniones más'}`}
-                className="flex h-7 items-center gap-1 rounded-full bg-accent/60 px-2.5 text-xs font-semibold text-dark transition hover:bg-accent"
-              >
-                <PlusIcon size={14} />
-                {hidden}
-              </button>
+            <li className="px-2 py-1 text-xs text-primary">
+              y {hidden} {hidden === 1 ? 'reunión más' : 'reuniones más'}
             </li>
           )}
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-auto flex h-9 items-center gap-1 self-start rounded-lg px-2 pt-2 text-sm font-semibold text-primary transition hover:bg-accent/30"
-      >
-        Más detalles
-        <ChevronRightIcon size={16} />
-      </button>
+      {/* The wrapper pins the button to the bottom of cards of different heights. */}
+      <div className="mt-auto pt-4">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-accent text-sm font-semibold text-primary transition hover:border-primary hover:bg-light"
+        >
+          Más detalles
+          <ChevronRightIcon size={16} />
+        </button>
+      </div>
 
       {open && (
         <Modal title={theme.name} onClose={closeModal} size="lg">
@@ -118,7 +104,7 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
       {theme.description && (
         <section>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+          <h3 className="mb-1.5 text-xs font-semibold text-primary">
             Descripción
           </h3>
           <p className="text-base leading-relaxed text-dark">{theme.description}</p>
@@ -127,12 +113,12 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
       {theme.meetings.length > 0 && (
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
+          <h3 className="mb-2 text-xs font-semibold text-primary">
             Dónde se menciona
           </h3>
           <ul className="flex flex-col gap-3">
             {theme.meetings.map((m) => (
-              <li key={m.id} className="rounded-2xl border border-accent/70 bg-background p-3">
+              <li key={m.id} className="rounded-xl border border-accent/70 bg-background p-3">
                 <Link
                   to={meetingLink(m.id, m.evidence[0])}
                   className="flex items-baseline gap-2 rounded-lg px-1 text-dark hover:underline"
@@ -175,81 +161,38 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
 
 function WorkspaceThemes({
   workspace,
-  reloadKey,
   showHeading,
 }: {
   workspace: Workspace;
-  reloadKey: number;
   showHeading: boolean;
 }) {
   const [result, setResult] = useState<{ key: string; state: ThemesState } | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
   const headingId = `ws-${workspace.id}`;
   const wsThemesLink = `/temas?ws=${workspace.id}`;
-  const requestKey = `${workspace.id}:${reloadKey}:${retryKey}`;
   const state: ThemesState =
-    result?.key === requestKey ? result.state : { status: 'loading' };
+    result?.key === workspace.id ? result.state : { status: 'loading' };
 
   useEffect(() => {
     let active = true;
     const show = (next: ThemesState) => {
-      if (active) setResult({ key: requestKey, state: next });
+      if (active) setResult({ key: workspace.id, state: next });
     };
 
-    let live = false;
-    const stored = fetchStoredThemes(workspace.id).then(
-      (themes) => {
-        if (!live && themes.length > 0) show({ status: 'ready', themes, refreshing: true });
-        return themes;
-      },
+    fetchStoredThemes(workspace.id).then(
+      (themes) => show({ status: 'ready', themes }),
       (err: Error) => {
         console.warn('No se pudieron leer los temas guardados:', err);
-        return null;
-      },
-    );
-
-    fetchRecurringThemes(workspace.id).then(
-      (themes) => {
-        live = true;
-        show({ status: 'ready', themes, refreshing: false });
-      },
-      async (err: Error) => {
-        const saved = await stored;
-        if (saved === null) {
-          show({ status: 'error', message: err.message });
-        } else {
-          show({ status: 'ready', themes: saved, refreshing: false, backendError: err.message });
-        }
+        show({ status: 'error' });
       },
     );
 
     return () => {
       active = false;
     };
-  }, [workspace.id, requestKey]);
+  }, [workspace.id]);
 
   const content = (
     <>
-      {state.status === 'ready' && state.backendError && (
-        <div
-          role="status"
-          className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-accent bg-background px-4 py-3 text-sm text-dark"
-        >
-          <p className="min-w-0 flex-1">
-            No se pudo conectar con el servidor. Se muestran los temas guardados; los de
-            reuniones nuevas aparecerán cuando vuelva a estar disponible.
-          </p>
-          <button
-            type="button"
-            onClick={() => setRetryKey((k) => k + 1)}
-            title={state.backendError}
-            className="h-9 shrink-0 rounded-xl border-[1.5px] border-primary px-3 text-sm font-semibold text-dark transition hover:bg-light"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
-
       {state.status === 'loading' && (
         <div className="flex justify-center py-8">
           <Spinner className="text-primary" />
@@ -257,21 +200,14 @@ function WorkspaceThemes({
       )}
 
       {state.status === 'error' && (
-        <div className="rounded-3xl bg-light p-6 text-center">
+        <div className="rounded-xl bg-light p-6 text-center">
           <p className="text-dark">No se pudieron cargar los temas.</p>
-          <p className="mt-1 text-sm text-red-700">{state.message}</p>
-          <button
-            type="button"
-            onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-4 h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-on-primary"
-          >
-            Reintentar
-          </button>
+          <p className="mt-1 text-sm text-red-700">Recarga la página para intentarlo de nuevo.</p>
         </div>
       )}
 
       {state.status === 'ready' && state.themes.length === 0 && (
-        <div className="rounded-3xl bg-light p-6 text-center">
+        <div className="rounded-xl bg-light p-6 text-center">
           <p className="font-semibold text-dark">Sin temas recurrentes</p>
           <p className="mt-1 text-sm text-primary">
             Aquí aparecerán los temas que se repitan en al menos 2 reuniones de este espacio.
@@ -317,15 +253,6 @@ function WorkspaceThemes({
       id={headingId}
       title={workspace.name}
       href={wsThemesLink}
-      status={
-        state.status === 'ready' &&
-        state.refreshing && (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-primary">
-            <Spinner className="size-3.5 text-primary" />
-            <span className="hidden sm:inline">Actualizando…</span>
-          </span>
-        )
-      }
       badge={
         state.status === 'ready'
           ? `${state.themes.length} ${state.themes.length === 1 ? 'tema' : 'temas'}`
@@ -340,12 +267,10 @@ function WorkspaceThemes({
 export default function ThemesPage() {
   const { workspaces, loaded, byId } = useWorkspaces();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [reloadKey, setReloadKey] = useState(0);
   const wsParam = searchParams.get('ws');
   const selected = byId(wsParam);
 
   const idsKey = workspaces.map((ws) => ws.id).join(',');
-  const countsKey = `${idsKey}:${reloadKey}`;
   const [countsResult, setCountsResult] = useState<{
     key: string;
     counts: Map<string, number> | null;
@@ -356,20 +281,20 @@ export default function ThemesPage() {
     let active = true;
     fetchWorkspaceMeetingCounts(idsKey ? idsKey.split(',') : []).then(
       (counts) => {
-        if (active) setCountsResult({ key: countsKey, counts });
+        if (active) setCountsResult({ key: idsKey, counts });
       },
       () => {
-        if (active) setCountsResult({ key: countsKey, counts: null });
+        if (active) setCountsResult({ key: idsKey, counts: null });
       },
     );
     return () => {
       active = false;
     };
-  }, [loaded, idsKey, countsKey]);
+  }, [loaded, idsKey]);
 
   if (wsParam && loaded && !selected) return <Navigate to="/temas" replace />;
 
-  const countsReady = countsResult?.key === countsKey;
+  const countsReady = countsResult?.key === idsKey;
   const counts = countsReady ? countsResult.counts : undefined;
   const hasEnoughMeetings = (ws: Workspace) =>
     counts === null || (counts?.get(ws.id) ?? 0) >= MIN_MEETINGS;
@@ -391,14 +316,6 @@ export default function ThemesPage() {
               {selected && ` · ${ROLE_LABEL[selected.role]}`}
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Recargar temas"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-accent/40"
-          >
-            <RefreshIcon size={22} />
-          </button>
         </div>
 
         {workspaces.length > 1 && (
@@ -408,7 +325,7 @@ export default function ThemesPage() {
             onChange={(e) =>
               setSearchParams(e.target.value ? { ws: e.target.value } : {}, { replace: true })
             }
-            className="mt-5 h-11 w-full rounded-[14px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:w-72"
+            className="mt-5 h-11 w-full rounded-lg border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:w-72"
           >
             <option value="">Todos los espacios</option>
             {workspaces.map((ws) => (
@@ -426,7 +343,7 @@ export default function ThemesPage() {
         )}
 
         {loaded && workspaces.length === 0 && (
-          <div className="mt-6 rounded-3xl bg-light p-8 text-center">
+          <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no tienes espacios de trabajo</p>
             <p className="mt-1 text-sm text-primary">
@@ -436,7 +353,7 @@ export default function ThemesPage() {
         )}
 
         {loaded && workspaces.length > 0 && countsReady && shown.length === 0 && (
-          <div className="mt-6 rounded-3xl bg-light p-8 text-center">
+          <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no hay suficientes reuniones</p>
             <p className="mt-1 text-sm text-primary">
@@ -451,8 +368,7 @@ export default function ThemesPage() {
           <WorkspaceThemes
             key={ws.id}
             workspace={ws}
-            reloadKey={reloadKey}
-            showHeading={!selected}
+              showHeading={!selected}
           />
         ))}
       </main>

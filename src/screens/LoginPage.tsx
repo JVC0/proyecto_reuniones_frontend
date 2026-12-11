@@ -42,7 +42,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
       });
       if (error) notify(error.message);
     } catch {
-      notify('Something went wrong. Please try again.');
+      notify('Algo ha fallado. Inténtalo de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -51,23 +51,23 @@ export default function LoginPage({ notify }: LoginPageProps) {
   return (
     <AuthLayout
       icon={LockIcon}
-      title="Welcome back"
-      subtitle="Sign in to continue"
+      title="Inicia sesión"
+      subtitle="Entra para ver tus reuniones."
       footer={
         <>
-          <span>Don&apos;t have an account?</span>
+          <span>¿No tienes cuenta?</span>
           <Link
             to="/register"
             className="ml-1 rounded-sm px-2 py-2 font-bold text-primary active:bg-accent/40"
           >
-            Register
+            Crear cuenta
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Field
-          label="Email"
+          label="Correo"
           icon={MailIcon}
           type="email"
           inputMode="email"
@@ -81,7 +81,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
           error={errors.email ?? undefined}
         />
         <Field
-          label="Password"
+          label="Contraseña"
           icon={LockIcon}
           password
           autoComplete="current-password"
@@ -94,10 +94,10 @@ export default function LoginPage({ notify }: LoginPageProps) {
           error={errors.password ?? undefined}
         />
         <SubmitButton loading={loading} className="mt-2">
-          Log in
+          Entrar
         </SubmitButton>
       </form>
-      <GoogleSection label="Continue with Google" notify={notify} disabled={loading} />
+      <GoogleSection label="Continuar con Google" notify={notify} disabled={loading} />
     </AuthLayout>
   );
 }

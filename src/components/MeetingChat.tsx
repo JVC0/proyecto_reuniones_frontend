@@ -122,7 +122,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
       >
         {messages.length === 0 && !pending && (
           <div className="m-auto flex w-full max-w-sm flex-col items-center text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-light text-primary">
+            <span className="flex size-12 items-center justify-center rounded-xl bg-light text-primary">
               <SparkleIcon size={24} />
             </span>
             <p className="mt-4 text-base font-semibold text-dark">¿Qué quieres saber?</p>
@@ -148,7 +148,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
           msg.role === 'user' ? (
             <p
               key={msg.id}
-              className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-chrome px-4 py-2.5 text-[15px] leading-relaxed text-on-chrome shadow-sm"
+              className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-xl rounded-br-md bg-chrome px-4 py-2.5 text-[15px] leading-relaxed text-on-chrome shadow-sm"
             >
               {msg.text}
             </p>
@@ -158,7 +158,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
               {msg.error ? (
                 <div
                   role="alert"
-                  className="flex min-w-0 items-center gap-2 rounded-2xl rounded-tl-md border border-red-200 bg-red-50 py-1.5 pl-4 pr-1.5 text-sm text-red-800"
+                  className="flex min-w-0 items-center gap-2 rounded-xl rounded-tl-md border border-red-200 bg-red-50 py-1.5 pl-4 pr-1.5 text-sm text-red-800"
                 >
                   <span className="min-w-0 wrap-break-word">{msg.text}</span>
                   <button
@@ -184,7 +184,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
         {pending && (
           <div className="flex gap-2.5 self-start" aria-label="Pensando">
             <AssistantAvatar />
-            <div className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-accent/60 bg-background px-4 py-3">
+            <div className="flex items-center gap-1 rounded-xl rounded-tl-md border border-accent/60 bg-background px-4 py-3">
               {[0, 150, 300].map((d) => (
                 <span
                   key={d}
@@ -198,7 +198,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
       </div>
 
       <form onSubmit={onSubmit} className="shrink-0 border-t border-accent/50 bg-surface p-3 sm:p-4">
-        <div className="flex items-end gap-2 rounded-2xl border border-accent bg-surface p-1.5 pl-3.5 transition focus-within:border-primary focus-within:ring-3 focus-within:ring-accent/40">
+        <div className="flex items-end gap-2 rounded-xl border border-accent bg-surface p-1.5 pl-3.5 transition focus-within:border-primary focus-within:ring-3 focus-within:ring-accent/40">
           <textarea
             ref={inputRef}
             value={draft}

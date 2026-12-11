@@ -73,9 +73,9 @@ export default function TranscriptChat({
       <button
         type="button"
         onClick={() => seek(t.start)}
-        aria-label={`Play from ${clock}`}
-        title={`Play from ${clock}`}
-        className="shrink-0 rounded-md px-1.5 py-0.5 text-xs tabular-nums text-(--t-muted) hover:bg-(--t-border) hover:text-(--t-text) focus-visible:outline-2 focus-visible:outline-(--t-accent)"
+        aria-label={`Reproducir desde ${clock}`}
+        title={`Reproducir desde ${clock}`}
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-xs tabular-nums text-(--t-muted) hover:bg-(--spk)/15 hover:text-(--t-text) focus-visible:outline-2 focus-visible:outline-(--t-accent)"
       >
         {clock}
       </button>
@@ -115,12 +115,12 @@ export default function TranscriptChat({
                 }`}
               />
             </span>
-            Show translation
+            Mostrar traducción
           </button>
         </div>
       )}
 
-      <ol ref={listRef} className="flex flex-col" aria-label="Transcription">
+      <ol ref={listRef} className="flex flex-col" aria-label="Transcripción">
         {turns.map((turn, i) => {
           const idx = speakers.indexOf(turn.speaker);
           const color = idx >= 0 ? speakerColor(idx) : 'var(--t-muted)';
@@ -188,7 +188,7 @@ export default function TranscriptChat({
                   {onEditTurn && !isLive && (
                     <button
                       type="button"
-                      aria-label={`Edit ${turn.speaker || 'text'}: ${turn.text.slice(0, 40)}`}
+                      aria-label={`Editar ${turn.speaker || 'texto'}: ${turn.text.slice(0, 40)}`}
                       onClick={() => setEditing(i)}
                       disabled={editing !== null}
                       className="flex size-9 shrink-0 items-center justify-center rounded-full text-(--t-muted) transition hover:bg-(--t-border) focus-visible:opacity-100 disabled:invisible group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
@@ -204,10 +204,10 @@ export default function TranscriptChat({
       </ol>
 
       {playing && !followAudio && activeIndex >= 0 ? (
-        <FloatingButton onClick={resumeFollow}>Follow audio</FloatingButton>
+        <FloatingButton onClick={resumeFollow}>Seguir la reproducción</FloatingButton>
       ) : (
         !playing &&
-        !atBottom && <FloatingButton onClick={jumpToLatest}>Jump to latest</FloatingButton>
+        !atBottom && <FloatingButton onClick={jumpToLatest}>Ir al final</FloatingButton>
       )}
     </div>
   );
@@ -342,7 +342,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
     try {
       await onSave(value);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save.');
+      setError(err instanceof Error ? err.message : 'No se pudo guardar.');
       setSaving(false);
     }
   };
@@ -362,7 +362,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
     <div className="flex w-full flex-col gap-2 sm:max-w-[70%]">
       <textarea
         autoFocus
-        aria-label="Edit text"
+        aria-label="Editar texto"
         aria-invalid={!!error}
         value={draft}
         disabled={saving}
@@ -376,7 +376,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
           const end = e.currentTarget.value.length;
           e.currentTarget.setSelectionRange(end, end);
         }}
-        className="min-h-24 w-full resize-y rounded-[14px] border border-l-[3px] border-(--t-border) border-l-(--spk) bg-(--t-bubble) px-3.5 py-2 text-base leading-[1.45] text-(--t-text) outline-none field-sizing-content focus:ring-2 focus:ring-(--t-accent)"
+        className="min-h-24 w-full resize-y rounded-lg border border-l-[3px] border-(--t-border) border-l-(--spk) bg-(--t-bubble) px-3.5 py-2 text-base leading-[1.45] text-(--t-text) outline-none field-sizing-content focus:ring-2 focus:ring-(--t-accent)"
       />
       {error && (
         <p role="alert" className="px-2 text-xs text-red-700">
@@ -391,7 +391,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
           className="flex h-9 items-center gap-1 rounded-full px-3 text-sm font-semibold text-(--t-text) hover:bg-(--t-border)"
         >
           <CloseIcon size={16} />
-          Cancel
+          Cancelar
         </button>
         <button
           type="button"
@@ -404,7 +404,7 @@ function TurnEditor({ initial, hasSpeaker, onSave, onCancel }: TurnEditorProps) 
           ) : (
             <>
               <CheckIcon size={16} />
-              Save
+              Guardar
             </>
           )}
         </button>

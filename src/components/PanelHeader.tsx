@@ -9,8 +9,8 @@ interface PanelHeaderProps {
 
 export default function PanelHeader({ icon, title, subtitle, action }: PanelHeaderProps) {
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-accent/50 px-5 py-3.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-light text-primary">
+    <div className="flex shrink-0 items-center gap-2.5 border-b border-accent px-5 py-3">
+      <span className="shrink-0 text-primary">
         {icon}
       </span>
       <div className="min-w-0 flex-1">

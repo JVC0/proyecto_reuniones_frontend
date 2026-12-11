@@ -22,7 +22,7 @@ interface WorkspaceMembersProps {
 const ROLES: MemberRole[] = ['viewer', 'editor'];
 
 const selectClass =
-  'h-10 shrink-0 rounded-[10px] border border-accent bg-background px-2 text-sm font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60';
+  'h-10 shrink-0 rounded-md border border-accent bg-background px-2 text-sm font-semibold text-dark outline-hidden focus:border-primary disabled:opacity-60';
 
 export function RoleSelect({
   value,
@@ -135,7 +135,7 @@ export default function WorkspaceMembers({
                 setAddError(null);
               }}
               aria-invalid={!!addError}
-              className="h-10 min-w-0 flex-1 rounded-[10px] border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-primary"
+              className="h-10 min-w-0 flex-1 rounded-md border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-primary"
             />
             <RoleSelect value={role} onChange={setRole} label="Rol" disabled={adding} />
           </div>
@@ -143,7 +143,7 @@ export default function WorkspaceMembers({
           <button
             type="submit"
             disabled={adding || !identifier.trim()}
-            className="flex h-10 items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-semibold text-on-primary transition active:scale-[0.99] disabled:bg-primary/60"
+            className="flex h-10 items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-on-primary transition active:scale-[0.99] disabled:bg-primary/60"
           >
             {adding ? (
               <Spinner />
@@ -158,7 +158,7 @@ export default function WorkspaceMembers({
       )}
 
       <section aria-label="Personas con acceso">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">
+        <h3 className="mb-2 text-xs font-semibold text-primary">
           Personas con acceso
         </h3>
 

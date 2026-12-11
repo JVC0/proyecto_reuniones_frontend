@@ -26,11 +26,15 @@ export default function AudioRecorder({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const supported = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       const rec = recorderRef.current;
       if (rec && rec.state !== 'inactive') {
         rec.onstop = null;
@@ -46,11 +50,22 @@ export default function AudioRecorder({
   }
 
   async function start() {
+    if (startingRef.current) return;
+    startingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // The form may have been closed while the browser was asking for permission.
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const mimeType = MIME_CANDIDATES.find((t) => MediaRecorder.isTypeSupported(t));
-      const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      // Plenty for speech, and keeps a two-hour meeting under the 50 MB upload limit.
+      const rec = new MediaRecorder(stream, {
+        ...(mimeType && { mimeType }),
+        audioBitsPerSecond: 48_000,
+      });
       const chunks: Blob[] = [];
 
       rec.ondataavailable = (e) => {
@@ -80,7 +95,9 @@ export default function AudioRecorder({
       onRecordingChange(true);
     } catch {
       releaseStream();
-      onError('Could not access the microphone. Check the browser permissions.');
+      onError('No se pudo acceder al micrófono. Revisa los permisos del navegador.');
+    } finally {
+      startingRef.current = false;
     }
   }
 
@@ -94,18 +111,18 @@ export default function AudioRecorder({
 
   if (!supported) {
     return (
-      <p className="rounded-[14px] border border-accent bg-background p-4 text-sm text-dark">
-        This browser can't record audio. Upload a file instead.
+      <p className="rounded-lg border border-accent bg-background p-4 text-sm text-dark">
+        Este navegador no puede grabar audio. Sube un archivo.
       </p>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-primary/60 bg-background px-4 py-6">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-primary/60 bg-background px-4 py-6">
       <button
         type="button"
         onClick={recording ? stop : start}
-        aria-label={recording ? 'Stop recording' : 'Start recording'}
+        aria-label={recording ? 'Detener la grabación' : 'Empezar a grabar'}
         className={`flex size-18 items-center justify-center rounded-full shadow-md transition active:scale-95 ${
           recording ? 'animate-pulse bg-red-700 text-white' : 'bg-primary text-on-primary'
         }`}
@@ -115,10 +132,10 @@ export default function AudioRecorder({
       <p className="text-sm text-dark" aria-live="polite">
         {recording ? (
           <>
-            Recording… <span className="font-semibold tabular-nums">{formatClock(seconds)}</span>
+            Grabando… <span className="font-semibold tabular-nums">{formatClock(seconds)}</span>
           </>
         ) : (
-          'Tap to start recording'
+          'Pulsa para empezar a grabar'
         )}
       </p>
     </div>

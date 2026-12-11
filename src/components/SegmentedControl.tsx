@@ -17,7 +17,7 @@ export default function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex rounded-[14px] border border-accent bg-background p-1"
+      className="flex rounded-lg border border-accent bg-background p-1"
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -30,7 +30,7 @@ export default function SegmentedControl<T extends string>({
             disabled={disabled || opt.disabled}
             title={opt.title}
             onClick={() => onChange(opt.value)}
-            className={`h-10 flex-1 rounded-[10px] text-sm font-semibold transition disabled:opacity-60 ${
+            className={`h-10 flex-1 rounded-md text-sm font-semibold transition disabled:opacity-60 ${
               active ? 'bg-primary text-on-primary shadow-sm' : 'text-dark active:bg-accent/40'
             }`}
           >
