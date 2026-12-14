@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { CloseIcon, PlusIcon } from './Icons';
 import Spinner from './Spinner';
 import {
@@ -14,18 +14,26 @@ interface WorkspacePickerProps {
   value: string;
   onChange: (workspaceId: string) => void;
   disabled?: boolean;
+  /** Más bajo y con el botón de crear reducido al icono, para media columna. */
+  compact?: boolean;
 }
 
 const inputClass =
   'h-12 min-w-0 flex-1 rounded-lg border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary disabled:opacity-60';
+
+const compactClass =
+  'h-11 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-3 text-[15px] text-dark outline-hidden focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60';
 
 export default function WorkspacePicker({
   userId,
   value,
   onChange,
   disabled = false,
+  compact = false,
 }: WorkspacePickerProps) {
   const { workspaces, reload } = useWorkspaces();
+  // Puede haber dos a la vez en el diálogo de nueva reunión.
+  const selectId = useId();
   const [created, setCreated] = useState<Workspace[]>([]);
   const options = [
     ...workspaces.filter(canWriteTo),
@@ -72,8 +80,8 @@ export default function WorkspacePicker({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="new-meeting-workspace" className="pl-1 text-sm font-semibold text-dark">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={selectId} className={`${compact ? '' : 'pl-1'} text-sm font-semibold text-dark`}>
         Espacio de trabajo
       </label>
 
@@ -115,11 +123,11 @@ export default function WorkspacePicker({
       ) : (
         <div className="flex gap-2">
           <select
-            id="new-meeting-workspace"
+            id={selectId}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
-            className={inputClass}
+            className={compact ? compactClass : inputClass}
           >
             <option value="">Privada (solo yo)</option>
             {options.map((w) => (
@@ -132,10 +140,16 @@ export default function WorkspacePicker({
             type="button"
             onClick={() => setAdding(true)}
             disabled={disabled}
-            className="flex h-12 shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition hover:bg-light disabled:opacity-60"
+            aria-label={compact ? 'Nuevo espacio de trabajo' : undefined}
+            title={compact ? 'Nuevo espacio de trabajo' : undefined}
+            className={`flex shrink-0 items-center justify-center gap-1 rounded-lg text-sm font-semibold text-dark transition hover:bg-light disabled:opacity-60 ${
+              compact
+                ? 'size-11 border border-accent bg-surface'
+                : 'h-12 border-[1.5px] border-primary bg-background px-3'
+            }`}
           >
             <PlusIcon size={18} className="text-primary" />
-            Nuevo
+            {!compact && 'Nuevo'}
           </button>
         </div>
       )}

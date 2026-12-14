@@ -13,7 +13,7 @@ async function sessionHeader(): Promise<Record<string, string>> {
 
 const UNREACHABLE = 'No se pudo contactar con el servidor de transcripción.';
 
-async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
   const headers = {
     ...(await sessionHeader()),
@@ -27,7 +27,7 @@ async function apiFetch(path: string, init: RequestInit = {}): Promise<Response>
 }
 
 /** The message FastAPI puts in `detail`, or `fallback` when there is none. */
-function errorDetail(data: unknown, fallback: string): string {
+export function errorDetail(data: unknown, fallback: string): string {
   const detail = (data as { detail?: unknown } | null)?.detail;
   return typeof detail === 'string' ? detail : fallback;
 }

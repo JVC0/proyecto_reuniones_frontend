@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import {
+  CalendarIcon,
   CloseIcon,
   FolderIcon,
   LockIcon,
@@ -14,10 +15,13 @@ import {
   UsersIcon,
 } from './Icons';
 import Avatar from './Avatar';
+import CallPopup from './CallPopup';
+import NotificationBell from './NotificationBell';
 import Modal from './Modal';
 import EditProfileForm from './EditProfileForm';
 import NewWorkspaceForm from './NewWorkspaceForm';
 import ThemePicker from './ThemePicker';
+import { OpenCallsContext, useOpenCallsState } from '../lib/openCalls';
 import { supabase } from '../lib/supabase';
 import { fetchProfile, uploadPendingAvatar, type Profile } from '../lib/profile';
 import { PRIVATE_FILTER } from '../lib/workspaces';
@@ -62,6 +66,8 @@ export default function AppShell({ session, notify }: AppShellProps) {
   const [newWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
   const { id: userId, email: userEmail } = session.user;
   const workspacesState = useWorkspacesState(userId);
+  const openCalls = useOpenCallsState(workspacesState.workspaces);
+  const scheduled = openCalls.calls.filter((c) => c.status === 'programada').length;
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === '/';
@@ -126,6 +132,15 @@ export default function AppShell({ session, notify }: AppShellProps) {
         >
           <LockIcon size={18} />
           Privadas
+        </NavItem>
+        <NavItem
+          to="/programadas"
+          active={location.pathname === '/programadas'}
+          onClick={closeDrawer}
+        >
+          <CalendarIcon size={18} />
+          <span className="flex-1">Programadas</span>
+          {scheduled > 0 && <span className="text-xs">{scheduled}</span>}
         </NavItem>
         <NavItem to="/temas" active={location.pathname === '/temas'} onClick={closeDrawer}>
           <TagIcon size={18} />
@@ -203,6 +218,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
 
   return (
     <WorkspacesContext value={workspacesState}>
+    <OpenCallsContext value={openCalls}>
     <div className="flex h-dvh bg-background">
       <aside className="hidden w-64 shrink-0 lg:block">{sidebar}</aside>
 
@@ -238,13 +254,20 @@ export default function AppShell({ session, notify }: AppShellProps) {
           <span className="flex size-8 items-center justify-center rounded-lg marker">
             <MicIcon size={18} />
           </span>
-          <span className="font-display text-xl font-bold tracking-tight">Reuniones</span>
+          <span className="flex-1 font-display text-xl font-bold tracking-tight">Reuniones</span>
+          <NotificationBell className="hover:bg-on-chrome/10" />
         </header>
+
+        <div className="hidden shrink-0 justify-end px-5 pt-3 lg:flex">
+          <NotificationBell className="border border-accent bg-surface text-dark shadow-sm" />
+        </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <Outlet />
         </div>
       </div>
+
+      <CallPopup />
 
       {profileOpen && profile && (
         <Modal title="Editar perfil" onClose={closeProfile}>
@@ -273,6 +296,7 @@ export default function AppShell({ session, notify }: AppShellProps) {
         </Modal>
       )}
     </div>
+    </OpenCallsContext>
     </WorkspacesContext>
   );
 }

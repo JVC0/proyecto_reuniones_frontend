@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
+import type { CallSummary } from '../lib/calls';
 import { FolderIcon, MicIcon, UsersIcon, VideoIcon } from './Icons';
-import { meetingTitle, type Meeting } from '../lib/meetings';
+import { canEdit, meetingTitle, type Meeting } from '../lib/meetings';
 import { formatDate } from '../lib/format';
 import { ROLE_LABEL } from '../lib/workspaces';
 
@@ -21,6 +22,11 @@ export default function MeetingCard({
 
   const date = new Date(meeting.created_at);
 
+  const call = meeting.call;
+  // Quien puede editar entra en la llamada; el resto ve la ficha.
+  const joinable =
+    !!call && (call.status === 'en_vivo' || call.status === 'programada') && canEdit(meeting);
+
   return (
     <article
       className={`${className} group relative items-start gap-4 border-b border-accent px-3 py-4 transition last:border-b-0 hover:bg-light/60 sm:px-5`}
@@ -38,7 +44,7 @@ export default function MeetingCard({
         <h3 className="line-clamp-2 wrap-break-word text-lg font-semibold leading-snug text-dark">
           {/* The link covers the whole row. */}
           <Link
-            to={`/reuniones/${meeting.id}`}
+            to={joinable ? `/llamadas/${meeting.id}` : `/reuniones/${meeting.id}`}
             state={{ meeting }}
             className="after:absolute after:inset-0 group-hover:underline"
           >
@@ -48,8 +54,8 @@ export default function MeetingCard({
 
         <ul className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-primary">
           <li className="flex items-center gap-1.5">
-            {meeting.video_path ? <VideoIcon size={15} /> : <MicIcon size={15} />}
-            {meeting.video_path ? 'Vídeo' : 'Audio'}
+            {call || meeting.video_path ? <VideoIcon size={15} /> : <MicIcon size={15} />}
+            {call ? callSummary(call) : meeting.video_path ? 'Vídeo' : 'Audio'}
           </li>
           {workspaceName && (
             <li className="flex min-w-0 items-center gap-1.5">
@@ -76,11 +82,45 @@ export default function MeetingCard({
         </ul>
       </div>
 
-      {transcribed ? (
-        <span className="shrink-0 text-base font-semibold text-primary">Transcrita</span>
-      ) : (
-        <span className="shrink-0 rounded border border-primary px-2.5 py-1 text-base font-semibold text-primary">Pendiente</span>
-      )}
+      <StatusBadge call={call} transcribed={transcribed} />
     </article>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function callSummary(call: CallSummary) {
+  return [
+    'Llamada',
+    call.participants > 0 && plural(call.participants, 'persona', 'personas'),
+    call.externals > 0 && plural(call.externals, 'externo', 'externos'),
+    call.duration_seconds && `${Math.max(1, Math.round(call.duration_seconds / 60))} min`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const PILL = 'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold';
+
+function StatusBadge({ call, transcribed }: { call?: CallSummary; transcribed: boolean }) {
+  if (call?.status === 'en_vivo') {
+    return (
+      <span className={`${PILL} flex items-center gap-1.5 bg-red-100 text-red-800`}>
+        <span className="size-2 rounded-full bg-red-600" />
+        {call.recording ? 'En vivo · Grabando' : 'En vivo'}
+      </span>
+    );
+  }
+  if (transcribed) {
+    return <span className="shrink-0 text-base font-semibold text-primary">Transcrita</span>;
+  }
+  if (call?.status === 'procesando') {
+    return <span className={`${PILL} bg-amber-100 text-amber-900`}>Transcribiendo…</span>;
+  }
+  const label = call?.status === 'programada' ? 'Programada' : 'Pendiente';
+  return (
+    <span className="shrink-0 rounded border border-primary px-2.5 py-1 text-base font-semibold text-primary">
+      {label}
+    </span>
   );
 }

@@ -219,3 +219,23 @@ export const VideoIcon = make(
     <path d="m15 10 6-3v10l-6-3" />
   </>,
 );
+export const MicOffIcon = make(
+  <>
+    <path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2M15 9V6a3 3 0 0 0-6 0M5 11a7 7 0 0 0 12 5M12 18v3" />
+  </>,
+);
+export const VideoOffIcon = make(
+  <>
+    <path d="M3 3l18 18M16 16v0a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 1-1.7M10 6h4a2 2 0 0 1 2 2v2l5-3v10" />
+  </>,
+);
+export const ScreenShareIcon = make(
+  <>
+    <rect x="3" y="4" width="18" height="13" rx="2" />
+    <path d="M8 21h8M12 13V8M9 10l3-3 3 3" />
+  </>,
+);
+export const ChatIcon = make(<path d="M4 5h16v11H9l-5 4z" />);
+export const BellIcon = make(
+  <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0" />,
+);

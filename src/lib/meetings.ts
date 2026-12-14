@@ -1,3 +1,4 @@
+import { fetchCallSummaries, type CallSummary } from './calls';
 import { supabase } from './supabase';
 
 export const MEETINGS_TABLE = 'Docs';
@@ -23,12 +24,14 @@ export interface Meeting {
   workspace_id: string | null;
   tags: string[];
   role: MemberRole;
+  /** Solo en las reuniones creadas como llamada en vivo. */
+  call?: CallSummary;
 }
 
 const DOC_COLUMNS =
   'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, video_path, workspace_id, tags';
 
-type DocRow = Omit<Meeting, 'role'>;
+type DocRow = Omit<Meeting, 'role' | 'call'>;
 
 const isMemberRole = (r: unknown): r is MemberRole =>
   r === 'owner' || r === 'editor' || r === 'viewer';
@@ -70,13 +73,14 @@ export const canEdit = (m: Meeting) => m.role === 'owner' || m.role === 'editor'
 export const meetingTitle = (m: Meeting) => m.titulo?.trim() || 'Sin título';
 
 export async function fetchMeetings(userId: string): Promise<Meeting[]> {
-  const { data, error } = await supabase
-    .from(MEETINGS_TABLE)
-    .select(DOC_COLUMNS)
-    .order('created_at', { ascending: false });
+  const [{ data, error }, calls] = await Promise.all([
+    supabase.from(MEETINGS_TABLE).select(DOC_COLUMNS).order('created_at', { ascending: false }),
+    fetchCallSummaries(),
+  ]);
 
   if (error) throw new Error(error.message);
-  return withRoles((data ?? []) as unknown as DocRow[], userId);
+  const meetings = await withRoles((data ?? []) as unknown as DocRow[], userId);
+  return meetings.map((m) => ({ ...m, call: calls.get(m.id) }));
 }
 
 export async function fetchMeeting(id: number, userId: string): Promise<Meeting | null> {
@@ -108,7 +112,7 @@ export async function updateMeeting(meeting: Meeting, patch: MeetingPatch): Prom
     throw new Error('No se pudo guardar: no tienes permiso para editar esta reunión.');
   }
   const row = data[0] as unknown as DocRow;
-  return { ...row, tags: row.tags ?? [], role: meeting.role };
+  return { ...row, tags: row.tags ?? [], role: meeting.role, call: meeting.call };
 }
 
 function fileExtension(file: File): string {

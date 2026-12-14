@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AddMeetingsDialog from '../components/AddMeetingsDialog';
+import CallRows from '../components/CallRows';
 import DayPicker from '../components/DayPicker';
 import FilterSelect from '../components/FilterSelect';
 import {
@@ -15,7 +16,7 @@ import {
 import MeetingCard from '../components/MeetingCard';
 import Modal from '../components/Modal';
 import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
-import NewMeetingForm from '../components/NewMeetingForm';
+import NewMeetingDialog from '../components/NewMeetingDialog';
 import Spinner from '../components/Spinner';
 import TagFilter from '../components/TagFilter';
 import WorkspaceSettings from '../components/WorkspaceSettings';
@@ -28,7 +29,9 @@ import {
   STATUS_LABEL,
   type MeetingFilters,
 } from '../lib/meetingFilters';
+import { isCallActive } from '../lib/calls';
 import { fetchMeetings, type Meeting } from '../lib/meetings';
+import { useOpenCalls } from '../lib/openCalls';
 import { countTags, sameTag } from '../lib/tags';
 import { canWriteTo, PRIVATE_FILTER, ROLE_LABEL } from '../lib/workspaces';
 import { useWorkspaces } from '../lib/workspacesContext';
@@ -156,6 +159,26 @@ export default function HomePage({ session, notify }: HomePageProps) {
     };
   }, [reloadKey, userId]);
 
+  const liveCalls = useOpenCalls().calls.filter((c) => c.status === 'en_vivo');
+
+  // Con una llamada en curso o transcribiéndose, la lista se pone al día sola.
+  const watchingCalls = state.status === 'ready' && state.meetings.some((m) => isCallActive(m.call));
+  useEffect(() => {
+    if (!watchingCalls) return;
+    let active = true;
+    const timer = setInterval(() => {
+      // Un fallo suelto deja la lista como está; el siguiente intento la actualiza.
+      fetchMeetings(userId).then(
+        (meetings) => active && setState({ status: 'ready', meetings }),
+        () => {},
+      );
+    }, 10_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [watchingCalls, userId]);
+
   const reload = () => {
     setRefreshing(true);
     setReloadKey((k) => k + 1);
@@ -276,6 +299,21 @@ export default function HomePage({ session, notify }: HomePageProps) {
             Nueva reunión
           </button>
         </div>
+
+        {!wsFilter && (
+          <section className="mt-5" aria-labelledby="live-calls">
+            <h2 id="live-calls" className="mb-2 text-lg font-semibold text-dark">
+              Llamadas en curso
+            </h2>
+            {liveCalls.length > 0 ? (
+              <CallRows calls={liveCalls} notify={notify} />
+            ) : (
+              <p className="rounded-xl border border-accent bg-surface px-4 py-3 text-sm text-primary">
+                No hay llamadas en curso.
+              </p>
+            )}
+          </section>
+        )}
 
         <div role="search" className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="relative min-w-0 flex-1">
@@ -409,7 +447,8 @@ export default function HomePage({ session, notify }: HomePageProps) {
 
       {formOpen && (
         <Modal title="Nueva reunión" onClose={closeForm}>
-          <NewMeetingForm
+          <NewMeetingDialog
+            onCancel={closeForm}
             userId={userId}
             notify={notify}
             defaultWorkspaceId={workspace?.id ?? null}

@@ -318,3 +318,14 @@ body {
 .video-controls .media-range:focus-visible {
   outline-color: #fff;
 }
+
+/* La sala es oscura en todos los temas, teñida con el color de cada uno. */
+.call-room {
+  --call-bg: color-mix(in srgb, var(--color-primary) 18%, #0c0f0d);
+  --call-panel: color-mix(in srgb, var(--color-primary) 24%, #0f1311);
+  --call-tile: color-mix(in srgb, var(--color-primary) 32%, #111513);
+  --call-line: color-mix(in srgb, var(--color-primary) 45%, #1a201c);
+  --call-speaking: color-mix(in srgb, var(--color-primary) 55%, #fff);
+  --call-text: #eef5f0;
+  --call-muted: #c2d1c7;
+}
