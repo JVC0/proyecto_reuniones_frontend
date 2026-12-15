@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CheckIcon, SearchIcon, TagIcon } from './Icons';
 import { normalizeSearch } from '../lib/meetingFilters';
 import { sameTag, type TagCount } from '../lib/tags';
+import { useDismiss } from '../lib/useDismiss';
 
 interface TagFilterProps {
   options: TagCount[];
@@ -16,24 +17,7 @@ export default function TagFilter({ options, selected, onToggle, onClear }: TagF
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [open]);
+  useDismiss(rootRef, open, () => setOpen(false), 'capture');
 
   const isSelected = (tag: string) => selected.some((t) => sameTag(t, tag));
   const q = normalizeSearch(query.trim());
@@ -91,7 +75,7 @@ export default function TagFilter({ options, selected, onToggle, onClear }: TagF
 
           <ul className="max-h-72 overflow-y-auto p-1" aria-label="Etiquetas">
             {visible.length === 0 && (
-              <li className="px-3 py-4 text-center text-sm text-primary">
+              <li className="px-3 py-4 text-center text-sm text-muted">
                 {options.length ? 'Ninguna etiqueta coincide' : 'No hay etiquetas en esta vista'}
               </li>
             )}
@@ -113,7 +97,7 @@ export default function TagFilter({ options, selected, onToggle, onClear }: TagF
                       {checked && <CheckIcon size={12} />}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{tag}</span>
-                    <span className="shrink-0 text-xs text-primary">{count}</span>
+                    <span className="shrink-0 text-xs text-muted">{count}</span>
                   </button>
                 </li>
               );
@@ -121,7 +105,7 @@ export default function TagFilter({ options, selected, onToggle, onClear }: TagF
           </ul>
 
           {selected.length > 0 && (
-            <div className="flex items-center gap-2 border-t border-accent/60 px-3 py-2 text-xs text-primary">
+            <div className="flex items-center gap-2 border-t border-accent/60 px-3 py-2 text-xs text-muted">
               <span className="flex-1">
                 {selected.length > 1 ? 'Reuniones con todas las marcadas' : '1 marcada'}
               </span>

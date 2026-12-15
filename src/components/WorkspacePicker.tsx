@@ -19,7 +19,7 @@ interface WorkspacePickerProps {
 }
 
 const inputClass =
-  'h-12 min-w-0 flex-1 rounded-lg border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary disabled:opacity-60';
+  'h-12 min-w-0 flex-1 rounded-lg border border-accent bg-background px-3 text-base text-dark outline-hidden placeholder:text-muted focus:border-2 focus:border-primary disabled:opacity-60';
 
 const compactClass =
   'h-11 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-3 text-[15px] text-dark outline-hidden focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60';

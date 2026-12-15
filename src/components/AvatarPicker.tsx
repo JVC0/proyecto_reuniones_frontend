@@ -61,7 +61,7 @@ export default function AvatarPicker({ currentUrl, file, onChange, disabled }: A
           Remove new photo
         </button>
       ) : (
-        <p className="text-xs text-primary">Foto de perfil (opcional, máx. 2 MB)</p>
+        <p className="text-xs text-muted">Foto de perfil (opcional, máx. 2 MB)</p>
       )}
       {error && <p className="text-xs text-red-700">{error}</p>}
     </div>

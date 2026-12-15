@@ -10,7 +10,6 @@ interface WorkspacePanelProps {
   icon?: 'folder' | 'lock';
   badge?: ReactNode;
   status?: ReactNode;
-  hideTitle?: boolean;
   children: ReactNode;
 }
 
@@ -21,7 +20,6 @@ export function WorkspacePanel({
   icon = 'folder',
   badge,
   status,
-  hideTitle = false,
   children,
 }: WorkspacePanelProps) {
   const Icon = icon === 'lock' ? LockIcon : FolderIcon;
@@ -31,22 +29,14 @@ export function WorkspacePanel({
       className="mt-8 first:mt-0"
     >
       <div className="mb-3 flex items-center gap-2">
-        {hideTitle ? (
-          <h2 id={id} className="sr-only">
+        <span className="shrink-0 text-primary">
+          <Icon size={18} />
+        </span>
+        <h2 id={id} className="min-w-0 flex-1 truncate text-xl font-bold text-dark">
+          <Link to={href} className="hover:underline">
             {title}
-          </h2>
-        ) : (
-          <>
-            <span className="shrink-0 text-primary">
-              <Icon size={18} />
-            </span>
-            <h2 id={id} className="min-w-0 flex-1 truncate text-xl font-bold text-dark">
-              <Link to={href} className="hover:underline">
-                {title}
-              </Link>
-            </h2>
-          </>
-        )}
+          </Link>
+        </h2>
         {status}
         {badge !== undefined && (
           <span className="shrink-0 rounded-full bg-light px-2.5 py-1 text-xs font-semibold text-dark">

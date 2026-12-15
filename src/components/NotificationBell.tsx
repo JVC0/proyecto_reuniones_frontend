@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import Elapsed from './Elapsed';
+import CallStatusText from './CallStatusText';
 import { BellIcon } from './Icons';
-import { callSummary, isNotification, joinPath, useOpenCalls } from '../lib/openCalls';
+import { isNotification, joinPath, useOpenCalls } from '../lib/openCalls';
+import { useDismiss } from '../lib/useDismiss';
 
 const SHOWN = 4;
 
@@ -15,19 +16,7 @@ export default function NotificationBell({ className }: { className: string }) {
   const open = openAt === key;
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpenAt(null);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenAt(null);
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useDismiss(box, open, () => setOpenAt(null), 'bubble');
 
   return (
     <div ref={box} className="relative">
@@ -52,7 +41,7 @@ export default function NotificationBell({ className }: { className: string }) {
         <div className="absolute right-0 top-full z-30 mt-2 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-accent bg-surface text-dark shadow-xl">
           <p className="border-b border-accent px-4 py-3 font-semibold">Notificaciones</p>
           {calls.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-primary">No tienes notificaciones.</p>
+            <p className="px-4 py-5 text-sm text-muted">No tienes notificaciones.</p>
           ) : (
             <ul className="max-h-[60dvh] overflow-y-auto">
               {calls.slice(0, SHOWN).map((call) => (
@@ -62,14 +51,8 @@ export default function NotificationBell({ className }: { className: string }) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{call.title}</p>
-                    <p className="text-xs text-primary">
-                      {callSummary(call)}
-                      {call.status === 'en_vivo' && call.started_at && (
-                        <>
-                          {' · '}
-                          <Elapsed since={Date.parse(call.started_at)} />
-                        </>
-                      )}
+                    <p className="text-xs text-muted">
+                      <CallStatusText call={call} />
                     </p>
                   </div>
                   <Link

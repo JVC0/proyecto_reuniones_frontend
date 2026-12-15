@@ -31,3 +31,6 @@ dist-ssr
 .claude/
 skills-lock.json
 .mcp.json
+
+# Backend contract notes: kept local
+docs/llamadas-api.md

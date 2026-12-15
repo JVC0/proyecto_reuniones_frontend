@@ -81,7 +81,6 @@ export const LogoutIcon = make(
   </>,
 );
 export const BackIcon = make(<path d="m15 18-6-6 6-6" />);
-export const MenuIcon = make(<path d="M4 6h16M4 12h16M4 18h16" />);
 export const PlusIcon = make(<path d="M12 5v14M5 12h14" />);
 export const CloseIcon = make(<path d="M18 6 6 18M6 6l12 12" />);
 export const RefreshIcon = make(
@@ -134,14 +133,6 @@ export const FileTextIcon = make(
 );
 export const TrashIcon = make(
   <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
-);
-export const PaletteIcon = make(
-  <>
-    <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2Z" />
-    <circle cx="7.5" cy="11" r="1" />
-    <circle cx="10.5" cy="7.5" r="1" />
-    <circle cx="15" cy="7.5" r="1" />
-  </>,
 );
 export const CheckIcon = make(<path d="M20 6 9 17l-5-5" />);
 export const PlayIcon = make(

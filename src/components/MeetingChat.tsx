@@ -126,7 +126,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
               <SparkleIcon size={24} />
             </span>
             <p className="mt-4 text-base font-semibold text-dark">¿Qué quieres saber?</p>
-            <p className="mt-1 text-sm text-primary">
+            <p className="mt-1 text-sm text-muted">
               Haz preguntas sobre lo que se habló en esta reunión.
             </p>
             <div className="mt-5 flex w-full flex-col gap-2">
@@ -208,7 +208,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
             maxLength={1000}
             placeholder="Pregunta algo sobre la reunión…"
             aria-label="Pregunta"
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base text-dark outline-none sm:text-[15px] field-sizing-content placeholder:text-primary/60"
+            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base text-dark outline-none sm:text-[15px] field-sizing-content placeholder:text-muted"
           />
           <button
             type="submit"
@@ -219,7 +219,7 @@ export default function MeetingChat({ meetingId }: { meetingId: number }) {
             <SendIcon size={18} />
           </button>
         </div>
-        <p className="mt-2 hidden px-1 text-[11px] text-primary/80 sm:block">
+        <p className="mt-2 hidden px-1 text-[11px] text-muted sm:block">
           Enter para enviar · Shift + Enter para nueva línea
         </p>
       </form>

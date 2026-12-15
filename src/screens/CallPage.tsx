@@ -71,7 +71,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
       <div className="flex min-h-dvh items-center justify-center bg-background p-4">
         <div className="w-full max-w-md rounded-xl border border-accent bg-surface p-8 text-center">
           <p className="font-semibold text-dark">Has salido de la llamada.</p>
-          <p className="mt-1 text-sm text-primary">Sigue abierta hasta que la termines.</p>
+          <p className="mt-1 text-sm text-muted">Sigue abierta hasta que la termines.</p>
           <button
             type="button"
             onClick={() => {

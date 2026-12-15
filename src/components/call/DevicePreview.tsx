@@ -159,7 +159,7 @@ interface DeviceSelectProps {
 
 function DeviceSelect({ label, devices, value, onChange }: DeviceSelectProps) {
   return (
-    <label className="flex min-w-0 flex-1 basis-44 flex-col gap-1 text-sm text-primary">
+    <label className="flex min-w-0 flex-1 basis-44 flex-col gap-1 text-sm text-muted">
       {label}
       <select
         value={value ?? ''}

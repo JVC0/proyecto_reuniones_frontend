@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { CheckIcon, ChevronRightIcon } from './Icons';
+import { useDismiss } from '../lib/useDismiss';
 
 interface FilterSelectProps<T extends string> {
   label: string;
@@ -24,14 +25,7 @@ export default function FilterSelect<T extends string>({
   const listId = useId();
   const active = value !== defaultValue;
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
-  }, [open]);
+  useDismiss(rootRef, open, () => setOpen(false));
 
   const openList = () => {
     setHighlight(Math.max(0, entries.findIndex(([v]) => v === value)));

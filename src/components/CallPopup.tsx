@@ -41,7 +41,7 @@ export default function CallPopup() {
           <VideoIcon size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-primary">
+          <p className="text-sm text-muted">
             {call.invited ? `${call.host_name} te invitó a` : `${call.host_name} está en`}
           </p>
           <p id="call-popup-title" className="wrap-break-word font-semibold text-dark">

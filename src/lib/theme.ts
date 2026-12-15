@@ -7,10 +7,10 @@ export interface ThemeOption {
 }
 
 export const THEMES: ThemeOption[] = [
-  { id: 'classic', label: 'Tinta', swatch: ['#36132e', '#96286e'] },
-  { id: 'light', label: 'Claro', swatch: ['#f4f6f9', '#2f5fb3'] },
-  { id: 'dark', label: 'Oscuro', swatch: ['#16150f', '#e8ca5d'] },
-  { id: 'green', label: 'Verde pastel', swatch: ['#ecf7ee', '#3e7a4e'] },
+  { id: 'classic', label: 'Tinta', swatch: ['#f4f6f9', '#1d4fc4'] },
+  { id: 'light', label: 'Ciruela', swatch: ['#f9f6f8', '#7d2155'] },
+  { id: 'dark', label: 'Oscuro', swatch: ['#10141c', '#8fb0ff'] },
+  { id: 'green', label: 'Verde pastel', swatch: ['#f3f7f4', '#1f6b45'] },
 ];
 
 const STORAGE_KEY = 'theme';

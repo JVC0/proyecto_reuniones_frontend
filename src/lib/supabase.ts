@@ -19,6 +19,8 @@ export const supabase = createClient(url, key, {
   },
 });
 
+export const MEETINGS_TABLE = 'Docs';
+
 export const redirectUrl = `${window.location.origin}${import.meta.env.BASE_URL}`;
 
 export function signInWithGoogle() {

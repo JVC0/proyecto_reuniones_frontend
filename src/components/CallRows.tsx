@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import Elapsed from './Elapsed';
+import CallStatusText from './CallStatusText';
 import {
-  callSummary,
   endOpenCall,
   joinPath,
   removeNotification,
@@ -51,23 +50,19 @@ export default function CallRows({
       {calls.map((call) => (
         <li
           key={call.code}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent px-4 py-3 last:border-b-0"
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent px-4 py-4 last:border-b-0 ${
+            call.status === 'en_vivo' ? 'bg-live-bg' : ''
+          }`}
         >
           <div className="min-w-0 flex-1 basis-52">
             <p className="flex items-center gap-2 font-semibold text-dark">
               {call.status === 'en_vivo' && (
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-red-600" />
+                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-live" />
               )}
               <span className="truncate">{call.title}</span>
             </p>
-            <p className="text-sm text-primary">
-              {callSummary(call)}
-              {call.status === 'en_vivo' && call.started_at && (
-                <>
-                  {' · '}
-                  <Elapsed since={Date.parse(call.started_at)} />
-                </>
-              )}
+            <p className="text-sm text-muted">
+              <CallStatusText call={call} />
             </p>
           </div>
           {removable && (
@@ -84,14 +79,16 @@ export default function CallRows({
               type="button"
               onClick={() => end(call)}
               disabled={ending === call.code}
-              className="h-10 rounded-lg border border-red-600 px-3 text-sm font-semibold text-red-700 disabled:opacity-60"
+              className="h-10 rounded-lg border border-live px-3 text-sm font-semibold text-live disabled:opacity-60"
             >
               {call.status === 'programada' ? 'Cancelar' : 'Terminar'}
             </button>
           )}
           <Link
             to={joinPath(call)}
-            className="flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary"
+            className={`flex h-10 items-center rounded-lg px-5 text-sm font-semibold ${
+              call.status === 'en_vivo' ? 'bg-live text-on-live' : 'bg-primary text-on-primary'
+            }`}
           >
             {call.is_host ? 'Entrar' : 'Unirse'}
           </Link>

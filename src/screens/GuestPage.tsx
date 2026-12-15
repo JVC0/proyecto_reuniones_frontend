@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
 import DevicePreview from '../components/call/DevicePreview';
-import { MicIcon } from '../components/Icons';
 import Spinner from '../components/Spinner';
 import {
   endTestCall,
@@ -50,6 +49,15 @@ function store(code: string, request: StoredRequest | null) {
   } catch {}
 }
 
+// Solo en modo de prueba: el anfitrión entra por la misma página que los
+// invitados, así que hay que reconocerlo por su correo.
+async function isTestHost(code: string): Promise<boolean> {
+  if (!TEST_SERVER) return false;
+  const [calls, { data }] = await Promise.all([fetchTestCalls(), supabase.auth.getSession()]);
+  const call = calls.find((c) => c.code === code);
+  return !!call && call.host_email === data.session?.user.email?.toLowerCase();
+}
+
 const initialsOf = (name: string) =>
   name
     .split(/\s+/)
@@ -62,11 +70,11 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
   const { codigo = '' } = useParams();
   const [info, setInfo] = useState<GuestCallInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [request, setRequest] = useState(() => readStored(codigo));
   const [phase, setPhase] = useState<Phase>(() => ({ step: request ? 'waiting' : 'lobby' }));
   const [name, setName] = useState(request?.name ?? '');
   const [signedIn, setSignedIn] = useState(false);
-  // Solo en modo de prueba: aquí el anfitrión entra por la misma página.
   const [testHost, setTestHost] = useState(false);
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -74,14 +82,19 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
 
   useEffect(() => {
     let active = true;
-    fetchGuestCall(codigo).then(
-      (call) => active && setInfo(call),
+    // Se esperan los dos para no enseñar al anfitrión la pantalla de invitado.
+    Promise.all([fetchGuestCall(codigo), isTestHost(codigo)]).then(
+      ([call, host]) => {
+        if (!active) return;
+        setTestHost(host);
+        setInfo(call);
+      },
       (err: Error) => active && setLoadError(err.message),
     );
     return () => {
       active = false;
     };
-  }, [codigo]);
+  }, [codigo, attempt]);
 
   // Con sesión iniciada se propone el nombre de usuario; se puede cambiar.
   useEffect(() => {
@@ -109,10 +122,8 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
     if (!inTestRoom) return;
     let active = true;
     const check = async () => {
-      const [calls, session] = await Promise.all([fetchTestCalls(), supabase.auth.getSession()]);
-      const call = calls.find((c) => c.code === codigo);
+      const call = (await fetchTestCalls()).find((c) => c.code === codigo);
       if (!active || !call) return;
-      setTestHost(call.host_email === session.data.session?.user.email?.toLowerCase());
       if (call.status === 'terminada') {
         forget();
         setPhase({ step: 'over', text: 'La llamada ha terminado.', retry: false });
@@ -173,7 +184,7 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!name.trim() || !consent) return;
+    if (!name.trim() || (!consent && !testHost)) return;
     setSending(true);
     try {
       const result = await requestEntry(codigo, name.trim());
@@ -244,9 +255,26 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
   if (loadError || info?.estado === 'terminada' || info?.estado === 'procesando') {
     return (
       <Shell>
-        <p className="w-full max-w-md rounded-xl border border-accent bg-surface p-8 text-center font-semibold text-dark">
-          {loadError ?? 'La llamada ha terminado.'}
-        </p>
+        <div className="w-full max-w-md rounded-xl border border-accent bg-surface p-8 text-center">
+          <p className="font-semibold text-dark">{loadError ?? 'La llamada ha terminado.'}</p>
+          {loadError && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoadError(null);
+                setAttempt((n) => n + 1);
+              }}
+              className="mt-5 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
+            >
+              Reintentar
+            </button>
+          )}
+          {signedIn && (
+            <Link to="/" className="mt-3 block text-sm font-semibold text-primary underline">
+              Ir al inicio
+            </Link>
+          )}
+        </div>
       </Shell>
     );
   }
@@ -268,12 +296,16 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
 
         <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4 lg:flex-1">
           <div>
-            <p className="text-sm text-primary">
-              {info.anfitrion ? `${info.anfitrion} te invitó a` : 'Vas a entrar en'}
+            <p className="text-sm text-muted">
+              {testHost
+                ? 'Tú organizas'
+                : info.anfitrion
+                  ? `${info.anfitrion} te invitó a`
+                  : 'Vas a entrar en'}
             </p>
             <h1 className="mt-1 wrap-break-word text-3xl font-bold text-dark">{info.titulo}</h1>
             {info.dentro.length > 0 && (
-              <p className="mt-2 text-sm text-primary">Ya están dentro: {info.dentro.join(', ')}</p>
+              <p className="mt-2 text-sm text-muted">Ya están dentro: {info.dentro.join(', ')}</p>
             )}
           </div>
 
@@ -290,34 +322,38 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
             />
           </label>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm leading-relaxed text-amber-950">
-            <b>
-              {!info.grabar
-                ? 'Esta llamada puede grabarse y transcribirse.'
-                : info.transcribir
-                  ? 'Esta llamada se grabará y transcribirá.'
-                  : 'Esta llamada se grabará.'}
-            </b>{' '}
-            La grabación y el texto quedan guardados para el organizador.
-          </div>
+          {!testHost && (
+            <>
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm leading-relaxed text-amber-950">
+                <b>
+                  {!info.grabar
+                    ? 'Esta llamada puede grabarse y transcribirse.'
+                    : info.transcribir
+                      ? 'Esta llamada se grabará y transcribirá.'
+                      : 'Esta llamada se grabará.'}
+                </b>{' '}
+                La grabación y el texto quedan guardados para el organizador.
+              </div>
 
-          {!waiting && (
-            <label className="flex cursor-pointer items-start gap-2.5 text-base text-dark">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-              />
-              {info.grabar_video
-                ? 'Acepto que se grabe mi audio y vídeo'
-                : 'Acepto que se grabe mi audio'}
-            </label>
+              {!waiting && (
+                <label className="flex cursor-pointer items-start gap-2.5 text-base text-dark">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 size-5 shrink-0 accent-primary"
+                  />
+                  {info.grabar_video
+                    ? 'Acepto que se grabe mi audio y vídeo'
+                    : 'Acepto que se grabe mi audio'}
+                </label>
+              )}
+            </>
           )}
 
           <button
             type="submit"
-            disabled={!consent || !name.trim() || sending || waiting}
+            disabled={(!consent && !testHost) || !name.trim() || sending || waiting}
             className="flex h-13 items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-on-primary transition active:scale-[0.99] disabled:opacity-60"
           >
             {(waiting || sending) && <Spinner />}
@@ -327,11 +363,13 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
                 ? 'Pedir para entrar'
                 : 'Entrar'}
           </button>
-          <p className="text-center text-sm text-primary" role="status">
-            {info.sala_espera
-              ? 'El organizador te dejará entrar en un momento. No necesitas cuenta.'
-              : 'No necesitas cuenta.'}
-          </p>
+          {!testHost && (
+            <p className="text-center text-sm text-muted" role="status">
+              {info.sala_espera
+                ? 'El organizador te dejará entrar en un momento. No necesitas cuenta.'
+                : 'No necesitas cuenta.'}
+            </p>
+          )}
           {waiting && (
             <button
               type="button"
@@ -354,9 +392,6 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex items-center gap-3 px-5 py-4 sm:px-8">
-        <span className="marker flex size-9 items-center justify-center rounded-xl">
-          <MicIcon size={20} />
-        </span>
         <span className="font-display text-xl font-bold tracking-tight text-dark">Reuniones</span>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-10">{children}</main>

@@ -5,6 +5,7 @@ import Field from '../components/Field';
 import GoogleSection from '../components/GoogleSection';
 import SubmitButton from '../components/SubmitButton';
 import { LockIcon, MailIcon } from '../components/Icons';
+import { authErrorMessage } from '../lib/authErrors';
 import { supabase } from '../lib/supabase';
 import { validateEmail, validatePassword } from '../lib/validators';
 
@@ -40,7 +41,7 @@ export default function LoginPage({ notify }: LoginPageProps) {
         email: email.trim(),
         password,
       });
-      if (error) notify(error.message);
+      if (error) notify(authErrorMessage(error));
     } catch {
       notify('Algo ha fallado. Inténtalo de nuevo.');
     } finally {

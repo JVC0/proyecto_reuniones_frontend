@@ -1,7 +1,6 @@
 import { fetchCallSummaries, type CallSummary } from './calls';
-import { supabase } from './supabase';
+import { MEETINGS_TABLE, supabase } from './supabase';
 
-export const MEETINGS_TABLE = 'Docs';
 export const AUDIO_BUCKET = 'meeting-audios';
 export const VIDEO_BUCKET = 'meeting-videos';
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;

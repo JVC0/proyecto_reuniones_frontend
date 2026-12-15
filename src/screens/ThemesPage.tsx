@@ -59,7 +59,7 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{meetingName(m)}</span>
                 {m.created_at && (
-                  <time dateTime={m.created_at} className="shrink-0 text-xs text-primary">
+                  <time dateTime={m.created_at} className="shrink-0 text-xs text-muted">
                     {formatDate(m.created_at)}
                   </time>
                 )}
@@ -67,7 +67,7 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
             </li>
           ))}
           {hidden > 0 && (
-            <li className="px-2 py-1 text-xs text-primary">
+            <li className="px-2 py-1 text-xs text-muted">
               y {hidden} {hidden === 1 ? 'reunión más' : 'reuniones más'}
             </li>
           )}
@@ -125,7 +125,7 @@ function ThemeDetails({ theme }: { theme: RecurringTheme }) {
                 >
                   <span className="min-w-0 flex-1 truncate font-semibold">{meetingName(m)}</span>
                   {m.created_at && (
-                    <time dateTime={m.created_at} className="shrink-0 text-xs text-primary">
+                    <time dateTime={m.created_at} className="shrink-0 text-xs text-muted">
                       {formatDate(m.created_at)}
                     </time>
                   )}
@@ -209,7 +209,7 @@ function WorkspaceThemes({
       {state.status === 'ready' && state.themes.length === 0 && (
         <div className="rounded-xl bg-light p-6 text-center">
           <p className="font-semibold text-dark">Sin temas recurrentes</p>
-          <p className="mt-1 text-sm text-primary">
+          <p className="mt-1 text-sm text-muted">
             Aquí aparecerán los temas que se repitan en al menos 2 reuniones de este espacio.
           </p>
         </div>
@@ -311,7 +311,7 @@ export default function ThemesPage() {
             <h1 className="truncate text-2xl font-bold tracking-tight text-dark sm:text-[28px]">
               {selected ? `Temas · ${selected.name}` : 'Temas'}
             </h1>
-            <p className="mt-0.5 text-sm text-primary">
+            <p className="mt-0.5 text-sm text-muted">
               Temas que aparecen en al menos 2 reuniones
               {selected && ` · ${ROLE_LABEL[selected.role]}`}
             </p>
@@ -346,7 +346,7 @@ export default function ThemesPage() {
           <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no tienes espacios de trabajo</p>
-            <p className="mt-1 text-sm text-primary">
+            <p className="mt-1 text-sm text-muted">
               Los temas se detectan a partir de las reuniones de cada espacio.
             </p>
           </div>
@@ -356,7 +356,7 @@ export default function ThemesPage() {
           <div className="mt-6 rounded-xl bg-light p-8 text-center">
             <TagIcon size={28} className="mx-auto text-primary" />
             <p className="mt-2 font-semibold text-dark">Aún no hay suficientes reuniones</p>
-            <p className="mt-1 text-sm text-primary">
+            <p className="mt-1 text-sm text-muted">
               {selected
                 ? `Este espacio necesita al menos ${MIN_MEETINGS} reuniones para detectar temas recurrentes.`
                 : `Ningún espacio tiene todavía al menos ${MIN_MEETINGS} reuniones para detectar temas recurrentes.`}

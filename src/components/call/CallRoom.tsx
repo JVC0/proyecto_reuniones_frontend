@@ -78,7 +78,8 @@ export default function CallRoom(props: CallRoomProps) {
       connect
       audio={choices.mic && { deviceId: choices.micId }}
       video={choices.camera && { deviceId: choices.cameraId }}
-      options={{ adaptiveStream: true, dynacast: true }}
+      // Con la ventana minimizada el vídeo sigue llegando.
+      options={{ adaptiveStream: { pauseVideoInBackground: false }, dynacast: true }}
       onDisconnected={(reason) => {
         // Las salidas propias se avisan desde los botones.
         if (reason === DisconnectReason.CLIENT_INITIATED) return;

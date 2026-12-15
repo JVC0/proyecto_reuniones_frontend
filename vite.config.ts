@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
@@ -42,11 +43,57 @@ function testCalls(): Plugin {
   }
 }
 
+/**
+ * Tokens para un LiveKit local arrancado con `--dev`, cuyas claves son públicas
+ * (devkey / secret). Solo en `vite dev` y si no se indica otro servidor en API_URL.
+ */
+function devTokens(): Plugin {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  return {
+    name: 'dev-tokens',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/token', (req, res) => {
+        const query = new URL(req.url ?? '', 'http://localhost').searchParams
+        const room = query.get('room')
+        const identity = query.get('identity')
+        if (!room || !identity) {
+          res.statusCode = 400
+          return res.end()
+        }
+        const now = Math.floor(Date.now() / 1000)
+        const body = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({
+          iss: 'devkey',
+          sub: identity,
+          name: identity,
+          nbf: now,
+          exp: now + 6 * 3600,
+          video: { room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true },
+        })}`
+        const signature = createHmac('sha256', 'secret').update(body).digest('base64url')
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ token: `${body}.${signature}` }))
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Servidor de tokens de la prueba de LiveKit. Va por el proxy porque no permite CORS.
   const { API_URL } = loadEnv(mode, process.cwd(), '');
   return {
-    server: { host: true, proxy: API_URL ? { '/api': API_URL } : undefined },
-    plugins: [testCalls(), tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
+    server: {
+      host: true,
+      proxy: {
+        // Otro equipo de la red no llega al 127.0.0.1 de este: el navegador pide
+        // /backend a esta misma dirección y vite se lo pasa al backend.
+        '/backend': {
+          target: 'http://127.0.0.1:8000',
+          rewrite: (path) => path.replace(/^\/backend/, ''),
+        },
+        ...(API_URL ? { '/api': API_URL } : {}),
+      },
+    },
+    plugins: [testCalls(), !API_URL && devTokens(), tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
   };
 });

@@ -12,6 +12,8 @@ import {
   newCallCode,
   TEST_SERVER,
 } from '../../lib/calls';
+import SchedulePicker, { type Schedule } from './SchedulePicker';
+import { nextSlot } from '../../lib/schedule';
 import { ModalFooterContext } from '../../lib/modalFooter';
 import { canWriteTo } from '../../lib/workspaces';
 import { useWorkspaces } from '../../lib/workspacesContext';
@@ -46,7 +48,7 @@ export default function NewCallForm({
     defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId) ? defaultWorkspaceId : '',
   );
   const [when, setWhen] = useState<'now' | 'later'>('now');
-  const [scheduledAt, setScheduledAt] = useState('');
+  const [scheduled, setScheduled] = useState<Schedule>(() => nextSlot());
   const [invitees, setInvitees] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   // Nombre de usuario de cada correo ya comprobado.
@@ -118,7 +120,7 @@ export default function NewCallForm({
     if (!invited) return;
     const next: typeof errors = {};
     if (!title.trim()) next.title = 'Escribe un título.';
-    const date = when === 'later' ? new Date(scheduledAt) : null;
+    const date = when === 'later' ? new Date(`${scheduled.day}T${scheduled.time}`) : null;
     if (date && !(date.getTime() > Date.now())) next.when = 'Elige una fecha y hora futuras.';
     setErrors(next);
     if (next.title || next.when) return;
@@ -162,7 +164,7 @@ export default function NewCallForm({
           maxLength={200}
           autoFocus
           placeholder="Revisión de propuesta"
-          className={`${controlClass} placeholder:text-primary/50 aria-invalid:border-red-700`}
+          className={`${controlClass} placeholder:text-muted aria-invalid:border-red-700`}
         />
         {errors.title && (
           <span role="alert" className="text-xs text-red-700">
@@ -197,14 +199,7 @@ export default function NewCallForm({
 
         {when === 'later' && (
           <div className="flex flex-col gap-1.5 min-[480px]:col-span-2">
-            <input
-              type="datetime-local"
-              aria-label="Fecha y hora"
-              aria-invalid={!!errors.when}
-              value={scheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
-              className={controlClass}
-            />
+            <SchedulePicker value={scheduled} onChange={setScheduled} invalid={!!errors.when} />
             {errors.when && (
               <p role="alert" className="text-xs text-red-700">
                 {errors.when}
@@ -246,7 +241,7 @@ export default function NewCallForm({
             onKeyDown={onKeyDown}
             onBlur={() => void commitDraft()}
             placeholder="Añadir correo… (sin cuenta: pásales el enlace)"
-            className="h-7.5 min-w-40 flex-1 bg-transparent px-1.5 text-[15px] text-dark outline-hidden placeholder:text-primary/70"
+            className="h-7.5 min-w-40 flex-1 bg-transparent px-1.5 text-[15px] text-dark outline-hidden placeholder:text-muted"
           />
         </div>
         {errors.invitees && (
@@ -336,7 +331,7 @@ function Switch({ label, hint, checked, onChange }: SwitchProps) {
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-dark">{label}</span>
-        <span className="block text-xs text-primary">{hint}</span>
+        <span className="block text-xs text-muted">{hint}</span>
       </span>
       <span
         aria-hidden

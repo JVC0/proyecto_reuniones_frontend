@@ -1,5 +1,4 @@
-import { supabase } from './supabase';
-import { MEETINGS_TABLE } from './meetings';
+import { MEETINGS_TABLE, supabase } from './supabase';
 
 const API_URL = import.meta.env.VITE_BACKEND_URL ?? '';
 const API_KEY = import.meta.env.VITE_BACKEND_API_KEY ?? '';
@@ -11,7 +10,7 @@ async function sessionHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-const UNREACHABLE = 'No se pudo contactar con el servidor de transcripción.';
+const UNREACHABLE = 'No se pudo contactar con el servidor.';
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!API_URL) throw new Error('Falta VITE_BACKEND_URL en el archivo .env.');
