@@ -1,5 +1,5 @@
-import { supabase } from './supabase';
-import { MEETINGS_TABLE, type MemberRole } from './meetings';
+import { MEETINGS_TABLE, supabase } from './supabase';
+import type { MemberRole } from './meetings';
 
 export interface Workspace {
   id: string;

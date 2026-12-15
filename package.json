@@ -10,10 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
-    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@livekit/components-react": "^2.9.26",
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.5",
+    "livekit-client": "^2.26.3",
     "mediabunny": "^1.66.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

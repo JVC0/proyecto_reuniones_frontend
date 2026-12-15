@@ -103,7 +103,7 @@ export default function ShareMeetingDialog({
             ) : (
               'Compartida contigo'
             )}
-            <span className="block text-xs text-primary">
+            <span className="block text-xs text-muted">
               Solo el autor de la reunión puede cambiar dónde se comparte.
             </span>
           </p>
@@ -127,7 +127,7 @@ export default function ShareMeetingDialog({
       </section>
 
       {!workspaceId && !creating && (
-        <p className="flex items-start gap-2 rounded-md bg-background p-3 text-sm text-primary">
+        <p className="flex items-start gap-2 rounded-md bg-background p-3 text-sm text-muted">
           <LockIcon size={18} className="mt-0.5 shrink-0" />
           Esta reunión es privada. Elige un espacio de trabajo para compartirla con sus miembros.
         </p>
@@ -135,7 +135,7 @@ export default function ShareMeetingDialog({
 
       {workspaceId && workspace && (
         <>
-          <p className="text-xs text-primary">
+          <p className="text-xs text-muted">
             Todos los miembros de <strong>{workspace.name}</strong> ven sus reuniones. Los editores
             pueden modificarlas y añadir nuevas; los de solo lectura solo pueden verlas.
           </p>
@@ -149,7 +149,7 @@ export default function ShareMeetingDialog({
       )}
 
       {workspaceId && !workspace && (
-        <p className="text-sm text-primary">
+        <p className="text-sm text-muted">
           Ya no eres miembro del espacio donde está compartida esta reunión.
         </p>
       )}

@@ -153,7 +153,7 @@ export default function WorkspaceMembers({
               </>
             )}
           </button>
-          <p className="text-xs text-primary">La persona tiene que estar registrada en la app.</p>
+          <p className="text-xs text-muted">La persona tiene que estar registrada en la app.</p>
         </form>
       )}
 
@@ -183,7 +183,7 @@ export default function WorkspaceMembers({
                       {isMe && <span className="font-normal text-primary"> (tú)</span>}
                     </span>
                     {m.email && (
-                      <span className="block truncate text-xs text-primary">{m.email}</span>
+                      <span className="block truncate text-xs text-muted">{m.email}</span>
                     )}
                   </span>
                   {busy ? (

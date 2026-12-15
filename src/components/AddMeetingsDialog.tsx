@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckIcon, FolderIcon, LockIcon, SearchIcon } from './Icons';
+import { CheckIcon, FolderIcon, LockIcon } from './Icons';
+import SearchInput from './SearchInput';
 import Spinner from './Spinner';
 import { formatDate } from '../lib/format';
 import { normalizeSearch } from '../lib/meetingFilters';
@@ -69,7 +70,7 @@ export default function AddMeetingsDialog({
 
   if (candidates.length === 0) {
     return (
-      <p className="rounded-lg bg-background p-4 text-sm text-primary">
+      <p className="rounded-lg bg-background p-4 text-sm text-muted">
         No tienes otras reuniones para añadir. Solo puedes añadir reuniones que hayas creado tú.
       </p>
     );
@@ -77,29 +78,22 @@ export default function AddMeetingsDialog({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-primary">
+      <p className="text-sm text-muted">
         Elige reuniones tuyas para compartirlas en <strong className="text-dark">{workspace.name}</strong>.
         Si están en otro espacio, se moverán aquí.
       </p>
 
-      <label className="relative">
-        <span className="sr-only">Buscar reuniones</span>
-        <SearchIcon
-          size={18}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-primary"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por título…"
-          className="h-11 w-full rounded-lg border border-accent bg-background pl-10 pr-3 text-base text-dark outline-hidden placeholder:text-primary/70 focus:border-2 focus:border-primary"
-        />
-      </label>
+      <SearchInput
+        label="Buscar reuniones"
+        value={query}
+        onChange={setQuery}
+        placeholder="Buscar por título…"
+        inputClassName="bg-background"
+      />
 
       <ul className="flex flex-col gap-1.5" aria-label="Reuniones disponibles">
         {visible.length === 0 && (
-          <li className="px-2 py-3 text-sm italic text-primary">Ninguna reunión coincide.</li>
+          <li className="px-2 py-3 text-sm italic text-muted">Ninguna reunión coincide.</li>
         )}
         {visible.map((m) => {
           const checked = selected.has(m.id);
@@ -132,7 +126,7 @@ export default function AddMeetingsDialog({
                   <span className="block truncate text-sm font-semibold text-dark">
                     {meetingTitle(m)}
                   </span>
-                  <span className="flex items-center gap-1 text-xs text-primary">
+                  <span className="flex items-center gap-1 text-xs text-muted">
                     {from ? <FolderIcon size={12} /> : <LockIcon size={12} />}
                     <span className="truncate">{from ? from.name : 'Privada'}</span>
                     <span aria-hidden>·</span>

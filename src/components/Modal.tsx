@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CloseIcon } from './Icons';
+import { ModalFooterContext } from '../lib/modalFooter';
 
 interface ModalProps {
   title: ReactNode;
@@ -14,6 +15,8 @@ const WIDTHS = {
 };
 
 export default function Modal({ title, onClose, children, size = 'md' }: ModalProps) {
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -37,7 +40,7 @@ export default function Modal({ title, onClose, children, size = 'md' }: ModalPr
         aria-modal="true"
         aria-labelledby="modal-title"
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[90dvh] w-full flex-col ${WIDTHS[size]} sm:max-h-[85dvh] rounded-t-xl bg-surface shadow-2xl sm:rounded-xl`}
+        className={`flex max-h-[90dvh] w-full flex-col ${WIDTHS[size]} sm:max-h-[calc(100dvh-2rem)] rounded-t-xl bg-surface shadow-2xl sm:rounded-xl`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex items-center gap-2 border-b border-accent py-2 pl-5 pr-2">
@@ -54,7 +57,10 @@ export default function Modal({ title, onClose, children, size = 'md' }: ModalPr
           </button>
         </div>
 
-        <div className="overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 py-5">
+          <ModalFooterContext value={footer}>{children}</ModalFooterContext>
+        </div>
+        <div ref={setFooter} className="shrink-0 border-t border-accent px-5 py-3 empty:hidden" />
       </div>
     </div>
   );

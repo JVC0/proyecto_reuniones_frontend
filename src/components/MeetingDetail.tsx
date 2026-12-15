@@ -185,7 +185,7 @@ export default function MeetingDetail({ meeting, onSave, onProcessing }: Meeting
               No se pudo cargar {isVideo ? 'el vídeo' : 'el audio'}: {current.error}
             </p>
           ) : (
-            <p className="text-sm italic text-primary">
+            <p className="text-sm italic text-muted">
               Cargando {isVideo ? 'vídeo' : 'audio'}…
             </p>
           )}
@@ -258,9 +258,9 @@ export default function MeetingDetail({ meeting, onSave, onProcessing }: Meeting
 
         {!text?.trim() ? (
           <div className="flex flex-col items-start gap-3 rounded-lg bg-background p-4">
-            <p className="text-sm italic text-primary">Todavía no hay texto.</p>
+            <p className="text-sm italic text-muted">Todavía no hay texto.</p>
             {transcribing && (
-              <p role="status" className="flex items-center gap-2 text-sm text-primary">
+              <p role="status" className="flex items-center gap-2 text-sm text-muted">
                 <Spinner className="size-4 text-primary" />
                 Transcribiendo…
               </p>

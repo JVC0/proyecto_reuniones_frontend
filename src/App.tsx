@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import AppShell from './components/AppShell';
 import type { Session } from '@supabase/supabase-js';
@@ -11,6 +11,18 @@ import RegisterPage from './screens/RegisterPage';
 import HomePage from './screens/HomePage';
 import MeetingPage from './screens/MeetingPage';
 import ThemesPage from './screens/ThemesPage';
+import NotificationsPage from './screens/NotificationsPage';
+import SchedulePage from './screens/SchedulePage';
+
+// LiveKit pesa: solo se descarga al entrar en una llamada.
+const CallPage = lazy(() => import('./screens/CallPage'));
+const GuestPage = lazy(() => import('./screens/GuestPage'));
+
+const loading = (
+  <div className="flex min-h-dvh items-center justify-center bg-background">
+    <Spinner className="text-primary" />
+  </div>
+);
 
 const AFTER_LOGIN_KEY = 'after-login-path';
 
@@ -64,13 +76,7 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-background">
-        <Spinner className="text-primary" />
-      </div>
-    );
-  }
+  if (session === undefined) return loading;
 
   return (
     <>
@@ -90,7 +96,32 @@ export default function App() {
             element={session && <MeetingPage session={session} notify={notify} />}
           />
           <Route path="/temas" element={<ThemesPage />} />
+          <Route path="/notificaciones" element={<NotificationsPage notify={notify} />} />
+          <Route path="/programadas" element={<SchedulePage notify={notify} />} />
         </Route>
+
+        {/* A pantalla completa, fuera del menú de la aplicación. */}
+        <Route
+          path="/llamadas/:id"
+          element={
+            session ? (
+              <Suspense fallback={loading}>
+                <CallPage notify={notify} />
+              </Suspense>
+            ) : (
+              <RedirectToLogin remember={!signedOut} />
+            )
+          }
+        />
+        {/* Pública: los invitados entran sin cuenta. */}
+        <Route
+          path="/l/:codigo"
+          element={
+            <Suspense fallback={loading}>
+              <GuestPage notify={notify} />
+            </Suspense>
+          }
+        />
 
         <Route
           path="/login"

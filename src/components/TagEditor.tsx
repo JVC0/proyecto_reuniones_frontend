@@ -165,7 +165,7 @@ export default function TagEditor({ tags, onChange, editable }: TagEditorProps) 
               onFocus={() => setOpen(true)}
               onBlur={() => setOpen(false)}
               onKeyDown={onKeyDown}
-              className="h-8 w-full min-w-0 rounded-full border border-dashed border-accent bg-background px-3 text-base text-dark sm:h-7 sm:text-sm outline-hidden placeholder:text-primary/70 focus:border-solid focus:border-primary"
+              className="h-8 w-full min-w-0 rounded-full border border-dashed border-accent bg-background px-3 text-base text-dark sm:h-7 sm:text-sm outline-hidden placeholder:text-muted focus:border-solid focus:border-primary"
             />
             {saving && <Spinner className="ml-2 shrink-0 text-primary" />}
           </li>
@@ -198,7 +198,7 @@ export default function TagEditor({ tags, onChange, editable }: TagEditorProps) 
                 <>
                   <TagIcon size={14} className="shrink-0 text-primary" />
                   <span className="min-w-0 flex-1 truncate">{opt.tag}</span>
-                  <span className="shrink-0 text-xs text-primary">
+                  <span className="shrink-0 text-xs text-muted">
                     {opt.count} {opt.count === 1 ? 'reunión' : 'reuniones'}
                   </span>
                 </>

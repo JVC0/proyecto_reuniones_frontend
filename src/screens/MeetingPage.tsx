@@ -135,7 +135,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               className="-ml-2 mb-1 inline-flex h-8 items-center gap-1 rounded-lg pl-1 pr-2.5 text-sm font-medium text-primary transition hover:bg-light hover:text-dark"
             >
               <BackIcon size={16} />
-              Mis reuniones
+              Agenda
             </Link>
             <div className="flex items-start gap-2">
               <h1 className="min-w-0 flex-1 text-2xl font-bold text-dark sm:text-3xl">
@@ -162,7 +162,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
               </button>
             </div>
             <div
-              className={`mt-2 flex-wrap items-center gap-2 text-sm text-primary ${
+              className={`mt-2 flex-wrap items-center gap-2 text-sm text-muted ${
                 chatOnPhone ? 'hidden lg:flex' : 'flex'
               }`}
             >
@@ -253,7 +253,7 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
                       <LockIcon size={22} />
                     </span>
                     <p className="mt-4 font-semibold text-dark">Asistente no disponible</p>
-                    <p className="mt-1 text-sm text-primary">
+                    <p className="mt-1 text-sm text-muted">
                       Podrás hacer preguntas cuando la reunión tenga una transcripción.
                     </p>
                   </div>

@@ -29,7 +29,7 @@ export default function AuthLayout({
               <Icon size={26} />
             </div>
             <h1 className="mt-5 text-3xl font-bold text-dark">{title}</h1>
-            <p className="mt-1.5 text-[15px] text-primary">{subtitle}</p>
+            <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>
             <div className="mt-7">{children}</div>
             <div className="mt-6 flex items-center justify-center text-dark">{footer}</div>
           </div>

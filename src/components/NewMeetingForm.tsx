@@ -214,7 +214,7 @@ export default function NewMeetingForm({
             <span className="text-sm font-semibold">
               {mode === 'video' ? 'Elegir un vídeo' : 'Elegir un audio'}
             </span>
-            <span className="text-xs text-primary">
+            <span className="text-xs text-muted">
               {mode === 'video'
                 ? 'MP4, WebM o MOV, hasta 50 MB. El audio se extrae en tu navegador.'
                 : 'MP3, WAV, M4A o WebM, hasta 50 MB.'}
@@ -272,7 +272,7 @@ export default function NewMeetingForm({
             </div>
             <MediaPlayer key={audio.url} kind={audio.video ? 'video' : 'audio'} src={audio.url} />
             {audio.video && (
-              <p className="mt-2 text-xs text-primary">
+              <p className="mt-2 text-xs text-muted">
                 Audio extraído: {(audio.file.size / 1024 / 1024).toFixed(1)} MB. Se envían el vídeo y
                 el audio.
               </p>

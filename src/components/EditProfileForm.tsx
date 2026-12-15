@@ -108,7 +108,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
         error={error ?? undefined}
       />
 
-      <p className="-mt-3 pl-4 text-xs text-primary">{profile.email}</p>
+      <p className="-mt-3 pl-4 text-xs text-muted">{profile.email}</p>
 
       <section
         aria-label="Cuenta de Google"
@@ -120,7 +120,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-dark">Cuenta de Google</p>
-            <p className="truncate text-xs text-primary">
+            <p className="truncate text-xs text-muted">
               {google === undefined
                 ? 'Comprobando…'
                 : google
@@ -155,7 +155,7 @@ export default function EditProfileForm({ profile, onSaved, notify }: EditProfil
         </div>
 
         {google && !google.canDisconnect && (
-          <p className="text-xs text-primary">
+          <p className="text-xs text-muted">
             Entras con Google, así que no se puede desconectar.
           </p>
         )}

@@ -81,7 +81,6 @@ export const LogoutIcon = make(
   </>,
 );
 export const BackIcon = make(<path d="m15 18-6-6 6-6" />);
-export const MenuIcon = make(<path d="M4 6h16M4 12h16M4 18h16" />);
 export const PlusIcon = make(<path d="M12 5v14M5 12h14" />);
 export const CloseIcon = make(<path d="M18 6 6 18M6 6l12 12" />);
 export const RefreshIcon = make(
@@ -134,14 +133,6 @@ export const FileTextIcon = make(
 );
 export const TrashIcon = make(
   <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
-);
-export const PaletteIcon = make(
-  <>
-    <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2Z" />
-    <circle cx="7.5" cy="11" r="1" />
-    <circle cx="10.5" cy="7.5" r="1" />
-    <circle cx="15" cy="7.5" r="1" />
-  </>,
 );
 export const CheckIcon = make(<path d="M20 6 9 17l-5-5" />);
 export const PlayIcon = make(
@@ -218,4 +209,24 @@ export const VideoIcon = make(
     <rect x="3" y="6" width="12" height="12" rx="2" />
     <path d="m15 10 6-3v10l-6-3" />
   </>,
+);
+export const MicOffIcon = make(
+  <>
+    <path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2M15 9V6a3 3 0 0 0-6 0M5 11a7 7 0 0 0 12 5M12 18v3" />
+  </>,
+);
+export const VideoOffIcon = make(
+  <>
+    <path d="M3 3l18 18M16 16v0a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 1-1.7M10 6h4a2 2 0 0 1 2 2v2l5-3v10" />
+  </>,
+);
+export const ScreenShareIcon = make(
+  <>
+    <rect x="3" y="4" width="18" height="13" rx="2" />
+    <path d="M8 21h8M12 13V8M9 10l3-3 3 3" />
+  </>,
+);
+export const ChatIcon = make(<path d="M4 5h16v11H9l-5 4z" />);
+export const BellIcon = make(
+  <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0" />,
 );

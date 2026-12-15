@@ -1,5 +1,4 @@
-import { supabase } from './supabase';
-import { MEETINGS_TABLE } from './meetings';
+import { MEETINGS_TABLE, supabase } from './supabase';
 import { normalizeSearch } from './meetingFilters';
 
 export const TAG_MAX_LENGTH = 30;

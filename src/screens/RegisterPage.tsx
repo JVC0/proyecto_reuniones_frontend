@@ -14,6 +14,7 @@ import {
   UserPlusIcon,
 } from '../components/Icons';
 import { redirectUrl, supabase } from '../lib/supabase';
+import { authErrorMessage } from '../lib/authErrors';
 import { validateEmail, validatePassword } from '../lib/validators';
 import { savePendingAvatar, uploadAvatar, validateUsername } from '../lib/profile';
 
@@ -65,7 +66,7 @@ export default function RegisterPage({ notify }: RegisterPageProps) {
         notify(
           /database error/i.test(error.message)
             ? 'Ese nombre de usuario ya existe. Prueba con otro.'
-            : error.message,
+            : authErrorMessage(error),
         );
       } else if (data.session && data.user) {
         if (avatar) {
