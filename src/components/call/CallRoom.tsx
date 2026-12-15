@@ -1,7 +1,7 @@
 // Los objetos de LiveKit cambian por dentro sin cambiar de referencia: con el
 // compilador de React la pantalla se quedaría con valores viejos.
 'use no memo';
-import { useEffect, useState, type CSSProperties, type ReactNode, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type SubmitEvent } from 'react';
 import {
   isTrackReference,
   LiveKitRoom,
@@ -69,8 +69,24 @@ interface CallRoomProps {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Algo ha fallado.');
 
+/**
+ * LiveKit solo dice "websocket error". Se prueba el mismo servidor por https para
+ * distinguir un certificado rechazado, una red que lo bloquea o un fallo de LiveKit.
+ */
+async function explainConnectionFailure(url: string): Promise<string> {
+  const probe = url.replace(/^ws/, 'http');
+  const host = new URL(probe).host;
+  try {
+    await fetch(probe, { mode: 'no-cors', cache: 'no-store' });
+  } catch {
+    return `Este navegador no puede conectar con ${host}. Revisa que la hora del equipo sea la correcta, que no haya una VPN, un antivirus o un filtro de red que lo bloquee, o prueba con otra red.`;
+  }
+  return `${host} responde, pero la sala no abre. Prueba a recargar la página o a volver a entrar.`;
+}
+
 export default function CallRoom(props: CallRoomProps) {
   const { url, token, choices, onLeave, notify } = props;
+  const diagnosing = useRef(false);
   return (
     <LiveKitRoom
       serverUrl={url}
@@ -89,7 +105,18 @@ export default function CallRoom(props: CallRoomProps) {
         onLeave(ended ? 'ended' : 'lost');
       }}
       onMediaDeviceFailure={() => notify('No se pudo usar la cámara o el micrófono.')}
-      onError={(err) => notify(`Problema con la llamada: ${err.message}`)}
+      onError={(err) => {
+        if (!/signal connection|websocket/i.test(err.message)) {
+          notify(`Problema con la llamada: ${err.message}`);
+          return;
+        }
+        // LiveKit reintenta y avisa en cada intento: se explica una sola vez.
+        if (diagnosing.current) return;
+        diagnosing.current = true;
+        void explainConnectionFailure(url)
+          .then(notify)
+          .catch(() => notify('No se pudo conectar con el servidor de llamadas.'));
+      }}
       className="call-room flex h-dvh flex-col bg-(--call-bg) text-(--call-text)"
     >
       <Room {...props} />

@@ -84,6 +84,8 @@ export default defineConfig(({ mode }) => {
   return {
     server: {
       host: true,
+      // ngrok da https, que la cámara y el micrófono exigen fuera de localhost.
+      allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io'],
       proxy: {
         // Otro equipo de la red no llega al 127.0.0.1 de este: el navegador pide
         // /backend a esta misma dirección y vite se lo pasa al backend.

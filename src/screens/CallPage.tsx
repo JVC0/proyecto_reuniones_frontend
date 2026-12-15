@@ -2,18 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
 import Spinner from '../components/Spinner';
-import {
-  admitGuest,
-  endCall,
-  fetchCallAccess,
-  fetchHostState,
-  inviteLink,
-  setCallRecording,
-  type CallAccess,
-  type HostState,
-} from '../lib/calls';
+import { endCall, fetchCallAccess, type CallAccess } from '../lib/calls';
 
-const POLL_MS = 3000;
 const DEVICES: DeviceChoices = { mic: true, camera: true };
 
 export default function CallPage({ notify }: { notify: (text: string) => void }) {
@@ -23,7 +13,6 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [hostState, setHostState] = useState<HostState | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -35,30 +24,6 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
       active = false;
     };
   }, [meetingId, attempt]);
-
-  const isHost = !!access?.anfitrion;
-  useEffect(() => {
-    if (!isHost) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = () => {
-      fetchHostState(meetingId)
-        .then(
-          (next) => {
-            if (active) setHostState(next);
-          },
-          () => {},
-        )
-        .finally(() => {
-          if (active) timer = setTimeout(poll, POLL_MS);
-        });
-    };
-    poll();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [isHost, meetingId]);
 
   function retry() {
     setError(null);
@@ -121,21 +86,11 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
       token={access.token}
       title={access.titulo}
       choices={DEVICES}
-      inviteUrl={inviteLink(access.codigo)}
+      inviteUrl={`${window.location.origin}${import.meta.env.BASE_URL}llamadas/${meetingId}`}
       notify={notify}
       host={
         access.anfitrion
-          ? {
-              state: hostState,
-              admit: (requestId) =>
-                admitGuest(meetingId, requestId).then(() =>
-                  setHostState(
-                    (s) => s && { en_espera: s.en_espera.filter((g) => g.id !== requestId) },
-                  ),
-                ),
-              setRecording: (record) => setCallRecording(meetingId, record),
-              end: () => endCall(meetingId),
-            }
+          ? { state: null, admit: () => Promise.resolve(), end: () => endCall(meetingId) }
           : null
       }
       onLeave={(reason) => {

@@ -1,5 +1,5 @@
 import { apiFetch, errorDetail } from './backend';
-import { supabase } from './supabase';
+import { MEETINGS_TABLE, supabase } from './supabase';
 
 // El contrato que debe cumplir el servidor está en docs/llamadas-api.md.
 
@@ -142,10 +142,52 @@ async function createTestCall(call: NewCall) {
   return { meeting_id: 0, codigo: call.codigo };
 }
 
+/**
+ * Primero se crea la llamada en la base de datos (la reunión en "Docs" y su fila en
+ * "calls") y después se pide el token a LiveKit (fetchCallAccess). La grabación no
+ * se usa: sale desactivada. Necesita la migración 20261215100000_calls_insert_owner.sql.
+ */
+async function createSupabaseCall(call: NewCall) {
+  const { data: session } = await supabase.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) throw new Error('Debes iniciar sesión.');
+
+  const { data, error } = await supabase
+    .from(MEETINGS_TABLE)
+    .insert({ titulo: call.titulo, owner_id: userId, workspace_id: call.workspace_id })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  const meetingId = (data as { id: number }).id;
+
+  const { error: callError } = await supabase.from('calls').insert({
+    doc_id: meetingId,
+    code: call.codigo,
+    room_name: call.codigo,
+    status: call.programada_para ? 'programada' : 'en_vivo',
+    scheduled_at: call.programada_para,
+    invitees: call.invitados,
+    auto_record: false,
+    record_video: false,
+    transcribe: call.transcribir,
+    waiting_room: call.sala_espera,
+  });
+  if (callError) {
+    // Sin su fila en "calls" la reunión quedaría vacía en la lista.
+    await supabase.from(MEETINGS_TABLE).delete().eq('id', meetingId);
+    throw new Error(
+      callError.code === '42501'
+        ? 'Falta ejecutar la migración que permite crear llamadas en Supabase.'
+        : callError.code === '23505'
+          ? 'Ese código de llamada ya existe. Cierra el diálogo y vuelve a abrirlo.'
+          : callError.message,
+    );
+  }
+  return { meeting_id: meetingId, codigo: call.codigo };
+}
+
 export const createCall = (call: NewCall) =>
-  TEST_SERVER
-    ? createTestCall(call)
-    : api<{ meeting_id: number; codigo: string }>('/llamadas', call);
+  TEST_SERVER ? createTestCall(call) : createSupabaseCall(call);
 
 export interface Account {
   email: string;
@@ -173,22 +215,54 @@ export interface CallAccess {
   anfitrion: boolean;
 }
 
-export const fetchCallAccess = (meetingId: number) =>
-  api<CallAccess>(`/llamadas/${meetingId}/token`, {});
+/** Token de LiveKit del backend; el título y el anfitrión salen de la reunión en Supabase. */
+export async function fetchCallAccess(meetingId: number): Promise<CallAccess> {
+  const { data: session } = await supabase.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) throw new Error('Debes iniciar sesión.');
+
+  const response = await apiFetch(`/reuniones/${meetingId}/livekit-token`, { method: 'POST' });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(errorDetail(data, `El servidor respondió con el código ${response.status}.`));
+  }
+  const { serverUrl, token } = data as { serverUrl: string; token: string };
+
+  const { data: doc } = await supabase
+    .from(MEETINGS_TABLE)
+    .select('titulo, owner_id')
+    .eq('id', meetingId)
+    .maybeSingle();
+  const row = doc as { titulo: string | null; owner_id: string } | null;
+  return {
+    url: serverUrl,
+    token,
+    titulo: row?.titulo?.trim() || 'Llamada',
+    codigo: '',
+    anfitrion: row?.owner_id === userId,
+  };
+}
 
 export interface HostState {
   en_espera: { id: string; nombre: string; externo?: boolean }[];
 }
 
-export const fetchHostState = (meetingId: number) => api<HostState>(`/llamadas/${meetingId}`);
-
-export const admitGuest = (meetingId: number, requestId: string) =>
-  api<unknown>(`/llamadas/${meetingId}/solicitudes/${encodeURIComponent(requestId)}/admitir`, {});
-
-export const setCallRecording = (meetingId: number, grabar: boolean) =>
-  api<unknown>(`/llamadas/${meetingId}/grabacion`, { grabar });
-
-export const endCall = (meetingId: number) => api<unknown>(`/llamadas/${meetingId}/terminar`, {});
+// El backend nuevo no tiene ruta de terminar: se marca la fila de "calls" desde aquí.
+export async function endCall(meetingId: number): Promise<void> {
+  const { data, error } = await supabase
+    .from('calls')
+    .update({ status: 'terminada' })
+    .eq('doc_id', meetingId)
+    .select('doc_id');
+  if (error) {
+    throw new Error(
+      error.code === '42501'
+        ? 'Falta ejecutar la migración que permite terminar llamadas en Supabase.'
+        : error.message,
+    );
+  }
+  if (!data?.length) throw new Error('No se pudo terminar: solo quien organiza puede hacerlo.');
+}
 
 export interface GuestCallInfo {
   titulo: string;
