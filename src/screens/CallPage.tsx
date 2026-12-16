@@ -7,6 +7,7 @@ import {
   endCall,
   fetchCallAccess,
   fetchCallLobby,
+  openCallNow,
   type CallAccess,
   type CallLobbyInfo,
 } from '../lib/calls';
@@ -21,6 +22,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
   const [choices, setChoices] = useState<DeviceChoices>({ mic: true, camera: true });
   const [access, setAccess] = useState<CallAccess | null>(null);
   const [joining, setJoining] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
@@ -48,6 +50,22 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     setError(null);
     setInfo(null);
     setAttempt((n) => n + 1);
+  }
+
+  async function openNow() {
+    setOpening(true);
+    setNotice(null);
+    try {
+      await openCallNow(meetingId);
+      setInfo((current) =>
+        current && { ...current, status: 'en_vivo', scheduled_at: null },
+      );
+      notify('Llamada abierta: los invitados ya pueden unirse.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'No se pudo abrir la llamada.');
+    } finally {
+      setOpening(false);
+    }
   }
 
   async function join() {
@@ -118,6 +136,8 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
         joining={joining}
         notice={notice}
         onJoin={() => void join()}
+        onOpenNow={() => void openNow()}
+        opening={opening}
       />
     );
   }

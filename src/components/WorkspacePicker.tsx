@@ -16,6 +16,8 @@ interface WorkspacePickerProps {
   disabled?: boolean;
   /** Más bajo y con el botón de crear reducido al icono, para media columna. */
   compact?: boolean;
+  /** Mensaje cuando se intenta guardar sin elegir workspace. */
+  error?: string;
 }
 
 const inputClass =
@@ -30,6 +32,7 @@ export default function WorkspacePicker({
   onChange,
   disabled = false,
   compact = false,
+  error: missing,
 }: WorkspacePickerProps) {
   const { workspaces, reload } = useWorkspaces();
   // Puede haber dos a la vez en el diálogo de nueva reunión.
@@ -82,16 +85,16 @@ export default function WorkspacePicker({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={selectId} className={`${compact ? '' : 'pl-1'} text-sm font-semibold text-dark`}>
-        Espacio de trabajo
+        Workspace
       </label>
 
       {adding ? (
         <div className="flex gap-2">
           <input
             autoFocus
-            aria-label="Nombre del nuevo espacio"
+            aria-label="Nombre del nuevo workspace"
             aria-invalid={!!error}
-            placeholder="Nombre del nuevo espacio"
+            placeholder="Nombre del nuevo workspace"
             value={name}
             maxLength={60}
             disabled={saving}
@@ -127,9 +130,12 @@ export default function WorkspacePicker({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
-            className={compact ? compactClass : inputClass}
+            aria-invalid={!!missing}
+            className={`${compact ? compactClass : inputClass} aria-invalid:border-red-700`}
           >
-            <option value="">Privada (solo yo)</option>
+            <option value="" disabled>
+              {options.length > 0 ? 'Elige un workspace' : 'Crea tu primer workspace →'}
+            </option>
             {options.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
@@ -140,8 +146,8 @@ export default function WorkspacePicker({
             type="button"
             onClick={() => setAdding(true)}
             disabled={disabled}
-            aria-label={compact ? 'Nuevo espacio de trabajo' : undefined}
-            title={compact ? 'Nuevo espacio de trabajo' : undefined}
+            aria-label={compact ? 'Nuevo workspace' : undefined}
+            title={compact ? 'Nuevo workspace' : undefined}
             className={`flex shrink-0 items-center justify-center gap-1 rounded-lg text-sm font-semibold text-dark transition hover:bg-light disabled:opacity-60 ${
               compact
                 ? 'size-11 border border-accent bg-surface'
@@ -154,9 +160,9 @@ export default function WorkspacePicker({
         </div>
       )}
 
-      {error && (
+      {(error || missing) && (
         <span role="alert" className="pl-1 text-xs text-red-700">
-          {error}
+          {error ?? missing}
         </span>
       )}
     </div>

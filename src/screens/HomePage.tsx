@@ -8,7 +8,6 @@ import FilterSelect from '../components/FilterSelect';
 import {
   CloseIcon,
   FolderIcon,
-  LockIcon,
   PlusIcon,
   RefreshIcon,
   UsersIcon,
@@ -298,15 +297,11 @@ export default function HomePage({ session, notify }: HomePageProps) {
               markedDays={meetingDays}
             />
           </div>
-          <nav aria-label="Espacios de trabajo">
-            <p className="hidden px-3 pb-1 font-bold text-dark lg:block">Espacios</p>
+          <nav aria-label="Workspaces">
+            <p className="hidden px-3 pb-1 font-bold text-dark lg:block">Workspaces</p>
             <div className="flex gap-1 overflow-x-auto lg:flex-col">
               <SpaceLink to="/" active={!wsFilter}>
                 Todas
-              </SpaceLink>
-              <SpaceLink to={`/?ws=${PRIVATE_FILTER}`} active={wsFilter === PRIVATE_FILTER}>
-                <LockIcon size={16} />
-                Privadas
               </SpaceLink>
               {workspaces.map((ws) => (
                 <SpaceLink key={ws.id} to={`/?ws=${ws.id}`} active={wsFilter === ws.id}>

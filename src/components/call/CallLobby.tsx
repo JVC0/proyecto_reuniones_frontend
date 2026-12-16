@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { BackIcon, CalendarIcon, MicIcon, MicOffIcon, VideoIcon, VideoOffIcon } from '../Icons';
 import DevicePreview from './DevicePreview';
 import type { DeviceChoices } from './CallRoom';
+import type { IconComponent } from '../Icons';
 import Spinner from '../Spinner';
 import type { CallLobbyInfo } from '../../lib/calls';
 
@@ -16,14 +18,14 @@ const initialsOf = (name: string) =>
     .map((w) => w[0].toUpperCase())
     .join('') || '?';
 
-function countdown(ms: number): string {
-  const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  const rest = minutes % 60;
-  if (days > 0) return `${days} d ${hours} h`;
-  if (hours > 0) return `${hours} h ${rest} min`;
-  return `${rest} min`;
+function parts(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return [
+    { label: 'días', value: Math.floor(total / 86400) },
+    { label: 'horas', value: Math.floor(total / 3600) % 24 },
+    { label: 'min', value: Math.floor(total / 60) % 60 },
+    { label: 'seg', value: total % 60 },
+  ];
 }
 
 function useNow(active: boolean) {
@@ -45,6 +47,35 @@ interface CallLobbyProps {
   /** Aviso de un intento anterior, por ejemplo una conexión perdida. */
   notice?: string | null;
   onJoin: () => void;
+  /** Solo quien organiza: abre la llamada programada para todos antes de la hora. */
+  onOpenNow: () => void;
+  opening: boolean;
+}
+
+function Badge({ tone, children }: { tone: 'live' | 'soon' | 'off'; children: string }) {
+  const style = {
+    live: 'bg-live-bg text-live',
+    soon: 'bg-light text-primary',
+    off: 'bg-accent text-muted',
+  }[tone];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${style}`}>
+      {tone === 'live' && <span className="size-2 rounded-full bg-live" />}
+      {children}
+    </span>
+  );
+}
+
+function Status({ on, Icon, OffIcon, label }: { on: boolean; Icon: IconComponent; OffIcon: IconComponent; label: string }) {
+  const Shown = on ? Icon : OffIcon;
+  return (
+    <li className={`flex items-center gap-2 text-sm ${on ? 'text-dark' : 'text-muted'}`}>
+      <span className={`flex size-8 items-center justify-center rounded-full ${on ? 'bg-light text-primary' : 'bg-accent text-muted'}`}>
+        <Shown size={16} />
+      </span>
+      {label} {on ? 'activado' : 'apagado'}
+    </li>
+  );
 }
 
 export default function CallLobby({
@@ -55,81 +86,147 @@ export default function CallLobby({
   joining,
   notice,
   onJoin,
+  onOpenNow,
+  opening,
 }: CallLobbyProps) {
   const scheduledMs = info.scheduled_at ? Date.parse(info.scheduled_at) : null;
   const opensAt = scheduledMs === null ? null : scheduledMs - EARLY_ENTRY_MS;
   // Quien organiza puede entrar antes para probar cámara y micrófono.
   const gated = opensAt !== null && !info.anfitrion;
-  const now = useNow(gated);
+  const now = useNow(opensAt !== null);
   const early = gated && now < opensAt;
+  // Faltan más de 5 minutos: los demás aún no pueden entrar.
+  const closedToOthers = opensAt !== null && now < opensAt;
   const ended = info.status === 'terminada' || info.status === 'error';
 
-  const when =
+  const date =
     scheduledMs === null
       ? null
-      : `${new Date(scheduledMs).toLocaleDateString('es', {
+      : new Date(scheduledMs).toLocaleDateString('es', {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
-        })} a las ${new Date(scheduledMs).toLocaleTimeString('es', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })}`;
+        });
+  const time =
+    scheduledMs === null
+      ? null
+      : new Date(scheduledMs).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="flex items-center gap-3 px-5 py-4 sm:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
         <span className="font-display text-xl font-bold tracking-tight text-dark">Reuniones</span>
+        {userName && (
+          <span className="flex items-center gap-2.5 rounded-full border border-accent bg-surface py-1 pl-1 pr-4 text-sm font-medium text-dark">
+            <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">
+              {initialsOf(userName)}
+            </span>
+            <span className="max-w-40 truncate">{userName}</span>
+          </span>
+        )}
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 pb-10">
-        <div className="flex w-full max-w-5xl flex-col gap-8 lg:flex-row lg:items-center lg:gap-10">
-          <div className="min-w-0 lg:flex-[1.2]">
-            <DevicePreview value={choices} onChange={onChoices} initials={initialsOf(userName)} />
-          </div>
 
-          <div className="flex min-w-0 flex-col gap-4 lg:flex-1">
-            <div>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pb-12 pt-2 sm:px-8">
+        <div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+          <DevicePreview
+            value={choices}
+            onChange={onChoices}
+            initials={initialsOf(userName)}
+            name={userName || undefined}
+          />
+
+          <section className="flex flex-col gap-6 rounded-3xl border border-accent bg-surface p-6 shadow-sm sm:p-8">
+            <div className="flex flex-col gap-3">
+              {ended ? (
+                <Badge tone="off">Terminada</Badge>
+              ) : info.status === 'en_vivo' ? (
+                <Badge tone="live">En vivo ahora</Badge>
+              ) : (
+                <Badge tone="soon">Programada</Badge>
+              )}
+              <h1 className="wrap-break-word text-3xl font-bold leading-tight tracking-tight text-dark sm:text-4xl">
+                {info.titulo}
+              </h1>
               <p className="text-sm text-muted">
-                {info.anfitrion ? 'Tú organizas' : 'Vas a entrar en'}
+                {info.anfitrion ? 'Tú organizas esta llamada' : 'Estás a punto de unirte'}
               </p>
-              <h1 className="mt-1 wrap-break-word text-3xl font-bold text-dark">{info.titulo}</h1>
             </div>
 
-            {when && (
-              <div className="rounded-lg border border-accent bg-surface p-3.5 text-sm leading-relaxed text-dark">
-                La reunión es el <b>{when}</b>.
-                {early && (
-                  <>
-                    {' '}
-                    Podrás unirte 5 minutos antes (en {countdown(opensAt - now)}).
-                  </>
-                )}
+            {date && (
+              <div className="flex items-center gap-3 rounded-2xl bg-light p-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-primary">
+                  <CalendarIcon size={22} />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold capitalize text-dark">{date}</p>
+                  <p className="text-sm text-muted">a las {time}</p>
+                </div>
               </div>
             )}
-            {ended && (
-              <p role="alert" className="text-sm text-red-700">
-                Esta llamada ha terminado.
-              </p>
+
+            {early && (
+              <div>
+                <p className="mb-2 text-sm text-muted">Podrás unirte 5 minutos antes. Faltan</p>
+                <div className="grid grid-cols-4 gap-2" role="timer">
+                  {parts(opensAt - now).map((part) => (
+                    <div key={part.label} className="rounded-xl border border-accent py-2.5 text-center">
+                      <p className="text-2xl font-bold tabular-nums text-dark">
+                        {String(part.value).padStart(2, '0')}
+                      </p>
+                      <p className="text-xs text-muted">{part.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-            {notice && (
-              <p role="alert" className="text-sm text-red-700">
-                {notice}
+
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              <Status on={choices.mic} Icon={MicIcon} OffIcon={MicOffIcon} label="Micrófono" />
+              <Status on={choices.camera} Icon={VideoIcon} OffIcon={VideoOffIcon} label="Cámara" />
+            </ul>
+
+            {(ended || notice) && (
+              <p role="alert" className="rounded-xl bg-live-bg px-4 py-3 text-sm text-live">
+                {ended ? 'Esta llamada ha terminado.' : notice}
               </p>
             )}
 
-            <button
-              type="button"
-              onClick={onJoin}
-              disabled={early || ended || joining}
-              className="flex h-13 items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-on-primary transition active:scale-[0.99] disabled:opacity-60"
-            >
-              {joining && <Spinner />}
-              Unirme a la llamada
-            </button>
-            <Link to="/" className="text-center text-sm font-semibold text-primary underline">
-              Volver a reuniones
-            </Link>
-          </div>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={onJoin}
+                disabled={early || ended || joining}
+                className="flex h-14 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-on-primary shadow-sm transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+              >
+                {joining && <Spinner />}
+                {early ? `Disponible a las ${new Date(opensAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}` : 'Unirme a la llamada'}
+              </button>
+              {info.anfitrion && closedToOthers && !ended && (
+                <div className="rounded-xl border border-accent p-3.5">
+                  <p className="text-sm text-muted">
+                    Los invitados solo pueden entrar 5 minutos antes. Si abres la llamada ahora,
+                    podrán unirse desde ya.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenNow}
+                    disabled={opening || joining}
+                    className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-primary text-sm font-semibold text-primary transition hover:bg-light active:scale-[0.99] disabled:opacity-60"
+                  >
+                    {opening && <Spinner />}
+                    Abrir la llamada ahora para todos
+                  </button>
+                </div>
+              )}
+              <Link
+                to="/"
+                className="flex h-11 items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <BackIcon size={16} />
+                Volver a reuniones
+              </Link>
+            </div>
+          </section>
         </div>
       </main>
     </div>

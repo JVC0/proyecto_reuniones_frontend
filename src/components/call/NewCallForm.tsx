@@ -44,10 +44,12 @@ export default function NewCallForm({
   const writable = useWorkspaces().workspaces.filter(canWriteTo);
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
-  const [workspaceId, setWorkspaceId] = useState(
+  const [workspaceId, setWorkspaceId] = useState(() =>
     defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId)
       ? defaultWorkspaceId
-      : '',
+      : writable.length === 1
+        ? writable[0].id
+        : '',
   );
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [scheduled, setScheduled] = useState<Schedule>(() => nextSlot());
@@ -56,7 +58,7 @@ export default function NewCallForm({
   // Nombre de usuario de cada correo ya comprobado.
   const [names, setNames] = useState<Record<string, string>>({});
   const [code] = useState(newCallCode);
-  const [errors, setErrors] = useState<{ title?: string; when?: string; invitees?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; when?: string; invitees?: string; workspace?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const link = inviteLink(code);
   const footer = useContext(ModalFooterContext);
@@ -121,17 +123,18 @@ export default function NewCallForm({
     if (!invited) return;
     const next: typeof errors = {};
     if (!title.trim()) next.title = 'Escribe un título.';
+    if (!workspaceId) next.workspace = 'Elige un workspace: no hay reuniones privadas.';
     const date = when === 'later' ? new Date(`${scheduled.day}T${scheduled.time}`) : null;
     if (date && !(date.getTime() > Date.now())) next.when = 'Elige una fecha y hora futuras.';
     setErrors(next);
-    if (next.title || next.when) return;
+    if (next.title || next.when || next.workspace) return;
 
     setSubmitting(true);
     try {
       const created = await createCall({
         codigo: code,
         titulo: title.trim(),
-        workspace_id: workspaceId || null,
+        workspace_id: workspaceId,
         programada_para: date ? date.toISOString() : null,
         invitados: invited,
         // El backend aún no graba, transcribe llamadas ni tiene sala de espera.
@@ -194,8 +197,12 @@ export default function NewCallForm({
         <WorkspacePicker
           userId={userId}
           value={workspaceId}
-          onChange={setWorkspaceId}
+          onChange={(id) => {
+            setWorkspaceId(id);
+            setErrors((prev) => ({ ...prev, workspace: undefined }));
+          }}
           disabled={submitting}
+          error={errors.workspace}
           compact
         />
 

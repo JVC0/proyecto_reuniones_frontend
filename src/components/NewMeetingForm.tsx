@@ -48,8 +48,12 @@ export default function NewMeetingForm({
   defaultWorkspaceId = null,
 }: NewMeetingFormProps) {
   const writable = useWorkspaces().workspaces.filter(canWriteTo);
-  const [workspaceId, setWorkspaceId] = useState<string>(
-    defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId) ? defaultWorkspaceId : '',
+  const [workspaceId, setWorkspaceId] = useState<string>(() =>
+    defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId)
+      ? defaultWorkspaceId
+      : writable.length === 1
+        ? writable[0].id
+        : '',
   );
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<Mode>('upload');
@@ -57,7 +61,7 @@ export default function NewMeetingForm({
   const [extracting, setExtracting] = useState<{ name: string; progress: number } | null>(null);
   const extractionRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; audio?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; audio?: string; workspace?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const audioRef = useRef<Selection | null>(null);
 
@@ -124,8 +128,9 @@ export default function NewMeetingForm({
     const next: typeof errors = {};
     if (!title.trim()) next.title = 'Escribe un título.';
     if (!audio) next.audio = 'Sube un audio o un vídeo, o graba la reunión.';
+    if (!workspaceId) next.workspace = 'Elige un workspace: no hay reuniones privadas.';
     setErrors(next);
-    if (next.title || next.audio || !audio) return;
+    if (next.title || next.audio || next.workspace || !audio) return;
 
     setSubmitting(true);
     try {
@@ -133,7 +138,7 @@ export default function NewMeetingForm({
         userId,
         title.trim(),
         audio.file,
-        workspaceId || null,
+        workspaceId,
         audio.video ?? null,
       );
       notify('Reunión guardada. La transcripción aparecerá cuando esté lista.');
@@ -171,8 +176,12 @@ export default function NewMeetingForm({
       <WorkspacePicker
         userId={userId}
         value={workspaceId}
-        onChange={setWorkspaceId}
+        onChange={(id) => {
+          setWorkspaceId(id);
+          setErrors((prev) => ({ ...prev, workspace: undefined }));
+        }}
         disabled={submitting}
+        error={errors.workspace}
       />
 
       <div className="flex flex-col gap-3">

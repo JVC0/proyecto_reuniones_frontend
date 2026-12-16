@@ -285,6 +285,24 @@ export async function fetchCallLobby(meetingId: number): Promise<CallLobbyInfo> 
   };
 }
 
+/** Abre una llamada programada antes de su hora: pasa a "en vivo" para todos. */
+export async function openCallNow(meetingId: number): Promise<void> {
+  const { data, error } = await supabase
+    .from('calls')
+    .update({ status: 'en_vivo' })
+    .eq('doc_id', meetingId)
+    .eq('status', 'programada')
+    .select('doc_id');
+  if (error) {
+    throw new Error(
+      error.code === '42501'
+        ? 'Falta ejecutar la migración 20261216100000_calls_owner_start.sql en Supabase.'
+        : error.message,
+    );
+  }
+  if (!data?.length) throw new Error('No se pudo abrir: solo quien organiza puede hacerlo.');
+}
+
 export interface HostState {
   en_espera: { id: string; nombre: string; externo?: boolean }[];
 }
