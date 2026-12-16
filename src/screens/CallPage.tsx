@@ -1,25 +1,44 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import CallLobby from '../components/call/CallLobby';
 import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
 import Spinner from '../components/Spinner';
-import { endCall, fetchCallAccess, type CallAccess } from '../lib/calls';
-
-const DEVICES: DeviceChoices = { mic: true, camera: true };
+import {
+  endCall,
+  fetchCallAccess,
+  fetchCallLobby,
+  type CallAccess,
+  type CallLobbyInfo,
+} from '../lib/calls';
+import { fetchProfile } from '../lib/profile';
+import { supabase } from '../lib/supabase';
 
 export default function CallPage({ notify }: { notify: (text: string) => void }) {
   const meetingId = Number(useParams().id);
   const navigate = useNavigate();
+  const [info, setInfo] = useState<CallLobbyInfo | null>(null);
+  const [userName, setUserName] = useState('');
+  const [choices, setChoices] = useState<DeviceChoices>({ mic: true, camera: true });
   const [access, setAccess] = useState<CallAccess | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    fetchCallAccess(meetingId).then(
-      (next) => active && setAccess(next),
+    fetchCallLobby(meetingId).then(
+      (next) => active && setInfo(next),
       (err: Error) => active && setError(err.message),
     );
+    supabase.auth
+      .getSession()
+      .then(({ data }) => (data.session ? fetchProfile(data.session.user.id) : null))
+      .then(
+        (profile) => active && setUserName(profile?.username ?? ''),
+        () => {},
+      );
     return () => {
       active = false;
     };
@@ -27,8 +46,20 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
 
   function retry() {
     setError(null);
-    setAccess(null);
+    setInfo(null);
     setAttempt((n) => n + 1);
+  }
+
+  async function join() {
+    setJoining(true);
+    setNotice(null);
+    try {
+      setAccess(await fetchCallAccess(meetingId));
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'No se pudo entrar en la llamada.');
+    } finally {
+      setJoining(false);
+    }
   }
 
   if (left) {
@@ -39,10 +70,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
           <p className="mt-1 text-sm text-muted">Sigue abierta hasta que la termines.</p>
           <button
             type="button"
-            onClick={() => {
-              setLeft(false);
-              retry();
-            }}
+            onClick={() => setLeft(false)}
             className="mt-5 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
           >
             Volver a la llamada
@@ -55,7 +83,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     );
   }
 
-  if (error || !access) {
+  if (error || !info) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background p-4">
         {error ? (
@@ -80,12 +108,26 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     );
   }
 
+  if (!access) {
+    return (
+      <CallLobby
+        info={info}
+        userName={userName}
+        choices={choices}
+        onChoices={setChoices}
+        joining={joining}
+        notice={notice}
+        onJoin={() => void join()}
+      />
+    );
+  }
+
   return (
     <CallRoom
       url={access.url}
       token={access.token}
       title={access.titulo}
-      choices={DEVICES}
+      choices={choices}
       inviteUrl={`${window.location.origin}${import.meta.env.BASE_URL}llamadas/${meetingId}`}
       notify={notify}
       host={
@@ -95,10 +137,12 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
       }
       onLeave={(reason) => {
         if (reason === 'lost') {
-          setError('Se perdió la conexión con la llamada.');
+          setAccess(null);
+          setNotice('Se perdió la conexión con la llamada.');
           return;
         }
         if (reason === 'left') {
+          setAccess(null);
           setLeft(true);
           return;
         }

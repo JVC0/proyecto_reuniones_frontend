@@ -4,6 +4,7 @@ import AppShell from './components/AppShell';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { takeAuthErrorFromUrl } from './lib/google';
+import { TEST_SERVER } from './lib/calls';
 import { useToast } from './components/Toast';
 import Spinner from './components/Spinner';
 import LoginPage from './screens/LoginPage';
@@ -12,11 +13,11 @@ import HomePage from './screens/HomePage';
 import MeetingPage from './screens/MeetingPage';
 import ThemesPage from './screens/ThemesPage';
 import NotificationsPage from './screens/NotificationsPage';
-import SchedulePage from './screens/SchedulePage';
 
 // LiveKit pesa: solo se descarga al entrar en una llamada.
 const CallPage = lazy(() => import('./screens/CallPage'));
 const GuestPage = lazy(() => import('./screens/GuestPage'));
+const CallLinkPage = lazy(() => import('./screens/CallLinkPage'));
 
 const loading = (
   <div className="flex min-h-dvh items-center justify-center bg-background">
@@ -97,7 +98,6 @@ export default function App() {
           />
           <Route path="/temas" element={<ThemesPage />} />
           <Route path="/notificaciones" element={<NotificationsPage notify={notify} />} />
-          <Route path="/programadas" element={<SchedulePage notify={notify} />} />
         </Route>
 
         {/* A pantalla completa, fuera del menú de la aplicación. */}
@@ -113,13 +113,21 @@ export default function App() {
             )
           }
         />
-        {/* Pública: los invitados entran sin cuenta. */}
+        {/* Enlace de invitación. Sin cuenta solo se entra en modo de prueba. */}
         <Route
           path="/l/:codigo"
           element={
-            <Suspense fallback={loading}>
-              <GuestPage notify={notify} />
-            </Suspense>
+            TEST_SERVER ? (
+              <Suspense fallback={loading}>
+                <GuestPage notify={notify} />
+              </Suspense>
+            ) : session ? (
+              <Suspense fallback={loading}>
+                <CallLinkPage />
+              </Suspense>
+            ) : (
+              <RedirectToLogin remember={!signedOut} />
+            )
           }
         />
 

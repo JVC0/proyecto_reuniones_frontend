@@ -21,6 +21,7 @@ import SearchInput from '../components/SearchInput';
 import Spinner from '../components/Spinner';
 import TagFilter from '../components/TagFilter';
 import WorkspaceSettings from '../components/WorkspaceSettings';
+import { isCallActive } from '../lib/calls';
 import {
   filterMeetings,
   hasActiveFilters,
@@ -30,8 +31,7 @@ import {
   STATUS_LABEL,
   type MeetingFilters,
 } from '../lib/meetingFilters';
-import { isCallActive } from '../lib/calls';
-import { fetchMeetings, type Meeting } from '../lib/meetings';
+import { agendaDate, fetchMeetings, type Meeting } from '../lib/meetings';
 import { useOpenCalls } from '../lib/openCalls';
 import { countTags, sameTag } from '../lib/tags';
 import { canWriteTo, PRIVATE_FILTER, ROLE_LABEL } from '../lib/workspaces';
@@ -56,15 +56,18 @@ function dayLabel(date: Date) {
   if (localDayKey(date) === localDayKey(now)) return 'Hoy';
   if (localDayKey(date) === localDayKey(yesterday)) return 'Ayer';
   const label = longDate(date);
-  const full = date.getFullYear() === now.getFullYear() ? label : `${label} de ${date.getFullYear()}`;
+  const full =
+    date.getFullYear() === now.getFullYear() ? label : `${label} de ${date.getFullYear()}`;
   return full.charAt(0).toUpperCase() + full.slice(1);
 }
 
 /** La agenda: un grupo por día, de lo más reciente a lo más antiguo. */
 function groupByDay(meetings: Meeting[]) {
   const groups = new Map<string, { label: string; meetings: Meeting[] }>();
-  for (const m of [...meetings].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
-    const date = new Date(m.created_at);
+  for (const m of [...meetings].sort(
+    (a, b) => Date.parse(agendaDate(b)) - Date.parse(agendaDate(a)),
+  )) {
+    const date = new Date(agendaDate(m));
     const key = localDayKey(date);
     if (!groups.has(key)) groups.set(key, { label: dayLabel(date), meetings: [] });
     groups.get(key)!.meetings.push(m);
@@ -72,15 +75,7 @@ function groupByDay(meetings: Meeting[]) {
   return [...groups].map(([key, group]) => ({ key, ...group }));
 }
 
-function SpaceLink({
-  to,
-  active,
-  children,
-}: {
-  to: string;
-  active: boolean;
-  children: ReactNode;
-}) {
+function SpaceLink({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
   return (
     <Link
       to={to}
@@ -202,7 +197,8 @@ export default function HomePage({ session, notify }: HomePageProps) {
   const liveCalls = useOpenCalls().calls.filter((c) => c.status === 'en_vivo');
 
   // Con una llamada en curso o transcribiéndose, la lista se pone al día sola.
-  const watchingCalls = state.status === 'ready' && state.meetings.some((m) => isCallActive(m.call));
+  const watchingCalls =
+    state.status === 'ready' && state.meetings.some((m) => isCallActive(m.call));
   useEffect(() => {
     if (!watchingCalls) return;
     let active = true;
@@ -247,7 +243,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
           ? state.meetings.filter((m) => m.workspace_id === workspace.id)
           : state.meetings;
   const visible = filterMeetings(inScope, filters);
-  const meetingDays = new Set(inScope.map((m) => localDayKey(new Date(m.created_at))));
+  const meetingDays = new Set(inScope.map((m) => localDayKey(new Date(agendaDate(m)))));
   const scopeTags = countTags(inScope.map((m) => m.tags));
   const tagChips = [
     ...scopeTags,
@@ -332,145 +328,146 @@ export default function HomePage({ session, notify }: HomePageProps) {
         </aside>
 
         <main className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1 basis-52">
-            <h1 className="truncate text-[28px] font-bold tracking-tight text-dark sm:text-[34px]">
-              {heading}
-            </h1>
-            <p className="mt-0.5 text-sm text-muted">
-              {state.status === 'ready'
-                ? filtering
-                  ? `${visible.length} de ${inScope.length} ${inScope.length === 1 ? 'reunión' : 'reuniones'}`
-                  : `${visible.length} ${visible.length === 1 ? 'reunión' : 'reuniones'}`
-                : 'Transcripciones y resúmenes'}
-              {workspace && `, ${ROLE_LABEL[workspace.role].toLowerCase()}`}
-            </p>
-          </div>
-          {workspace && canWriteTo(workspace) && (
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              disabled={state.status !== 'ready'}
-              title="Añadir reuniones existentes a este espacio"
-              className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
-            >
-              <FolderIcon size={18} />
-              <span className="hidden sm:inline">Añadir reuniones</span>
-            </button>
-          )}
-          {workspace && (
-            <button
-              type="button"
-              onClick={() => setSettingsFor(workspace.id)}
-              className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98]"
-            >
-              <UsersIcon size={18} />
-              <span className="hidden sm:inline">Miembros</span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Actualizar reuniones"
-            onClick={reload}
-            disabled={refreshing}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-accent/40 disabled:opacity-60"
-          >
-            <RefreshIcon size={22} className={refreshing ? 'animate-spin' : ''} />
-          </button>
-        </div>
-
-        {!wsFilter && liveCalls.length > 0 && (
-          <section className="mt-5" aria-label="Llamadas en curso">
-            <CallRows calls={liveCalls} notify={notify} />
-          </section>
-        )}
-
-        <div role="search" className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchInput
-            label="Buscar reuniones"
-            value={filters.query}
-            onChange={(q) => setFilter('q', q)}
-            placeholder="Buscar por título, texto o fecha (30/11/2026)…"
-            className="min-w-0 flex-1"
-            inputClassName="bg-surface"
-          />
-          <div className="flex flex-wrap gap-2 sm:flex-nowrap">
-            <DayPicker
-              className="min-w-0 flex-1 sm:flex-none lg:hidden"
-              value={filters.day}
-              onChange={(day) => setFilter('dia', day)}
-              markedDays={meetingDays}
-            />
-            <TagFilter
-              options={tagChips}
-              selected={filters.tags}
-              onToggle={toggleTag}
-              onClear={clearTags}
-            />
-            <FilterSelect
-              label="Filtrar por estado"
-              value={filters.status}
-              defaultValue="all"
-              options={STATUS_LABEL}
-              onChange={(v) => setFilter('estado', v, 'all')}
-            />
-            {filtering && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1 basis-52">
+              <h1 className="truncate text-[28px] font-bold tracking-tight text-dark sm:text-[34px]">
+                {heading}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted">
+                {state.status === 'ready'
+                  ? filtering
+                    ? `${visible.length} de ${inScope.length} ${inScope.length === 1 ? 'reunión' : 'reuniones'}`
+                    : `${visible.length} ${visible.length === 1 ? 'reunión' : 'reuniones'}`
+                  : 'Transcripciones y resúmenes'}
+                {workspace && `, ${ROLE_LABEL[workspace.role].toLowerCase()}`}
+              </p>
+            </div>
+            {workspace && canWriteTo(workspace) && (
               <button
                 type="button"
-                onClick={clearFilters}
-                aria-label="Quitar filtros"
-                title="Quitar filtros"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40"
+                onClick={() => setAddOpen(true)}
+                disabled={state.status !== 'ready'}
+                title="Añadir reuniones existentes a este espacio"
+                className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98] disabled:opacity-60"
               >
-                <CloseIcon size={20} />
+                <FolderIcon size={18} />
+                <span className="hidden sm:inline">Añadir reuniones</span>
               </button>
             )}
-          </div>
-        </div>
-
-        <section className="mt-6" aria-label="Reuniones">
-          {state.status === 'loading' && (
-            <div className="flex justify-center py-16">
-              <Spinner className="text-primary" />
-            </div>
-          )}
-
-          {state.status === 'error' && (
-            <div className="rounded-xl bg-light p-6 text-center">
-              <p className="text-dark">No se pudieron cargar las reuniones.</p>
-              <p className="mt-1 text-sm text-red-700">{state.message}</p>
+            {workspace && (
               <button
                 type="button"
-                onClick={reload}
-                className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
+                onClick={() => setSettingsFor(workspace.id)}
+                className="flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-primary bg-background px-3 text-sm font-semibold text-dark transition active:scale-[0.98]"
               >
-                Reintentar
+                <UsersIcon size={18} />
+                <span className="hidden sm:inline">Miembros</span>
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              aria-label="Actualizar reuniones"
+              onClick={reload}
+              disabled={refreshing}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-accent/40 disabled:opacity-60"
+            >
+              <RefreshIcon size={22} className={refreshing ? 'animate-spin' : ''} />
+            </button>
+          </div>
+
+          {!wsFilter && liveCalls.length > 0 && (
+            <section className="mt-5" aria-label="Llamadas en curso">
+              <CallRows calls={liveCalls} notify={notify} />
+            </section>
           )}
 
-          {state.status === 'ready' &&
-            (inScope.length === 0
-              ? emptyState
-              : visible.length === 0
-                ? noMatches
-                : groupByDay(visible).map(({ key, label, meetings }) => (
-                    <section key={key} aria-labelledby={`day-${key}`} className="mt-6 first:mt-0">
-                      <h2 id={`day-${key}`} className="mb-2.5 text-[17px] font-bold text-dark">
-                        {label}
-                      </h2>
-                      {meetings.map((m) => (
-                        <MeetingCard
-                          key={m.id}
-                          meeting={m}
-                          workspaceName={
-                            !wsFilter && m.workspace_id ? byId(m.workspace_id)?.name : undefined
-                          }
-                        />
-                      ))}
-                    </section>
-                  )))}
-        </section>
+          <div role="search" className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <SearchInput
+              label="Buscar reuniones"
+              value={filters.query}
+              onChange={(q) => setFilter('q', q)}
+              placeholder="Buscar por título"
+              className="min-w-0 flex-1"
+              inputClassName="bg-surface"
+            />
+            <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+              <DayPicker
+                className="min-w-0 flex-1 sm:flex-none lg:hidden"
+                value={filters.day}
+                onChange={(day) => setFilter('dia', day)}
+                markedDays={meetingDays}
+              />
+              <TagFilter
+                options={tagChips}
+                selected={filters.tags}
+                onToggle={toggleTag}
+                onClear={clearTags}
+              />
+              <FilterSelect
+                label="Filtrar por estado"
+                value={filters.status}
+                defaultValue="all"
+                options={STATUS_LABEL}
+                onChange={(v) => setFilter('estado', v, 'all')}
+              />
+              {filtering && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  aria-label="Quitar filtros"
+                  title="Quitar filtros"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-accent/40"
+                >
+                  <CloseIcon size={20} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <section className="mt-6" aria-label="Reuniones">
+            {state.status === 'loading' && (
+              <div className="flex justify-center py-16">
+                <Spinner className="text-primary" />
+              </div>
+            )}
+
+            {state.status === 'error' && (
+              <div className="rounded-xl bg-light p-6 text-center">
+                <p className="text-dark">No se pudieron cargar las reuniones.</p>
+                <p className="mt-1 text-sm text-red-700">{state.message}</p>
+                <button
+                  type="button"
+                  onClick={reload}
+                  className="mt-4 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
+
+            {state.status === 'ready' &&
+              (inScope.length === 0
+                ? emptyState
+                : visible.length === 0
+                  ? noMatches
+                  : groupByDay(visible).map(({ key, label, meetings }) => (
+                      <section key={key} aria-labelledby={`day-${key}`} className="mt-6 first:mt-0">
+                        <h2 id={`day-${key}`} className="mb-2.5 text-[17px] font-bold text-dark">
+                          {label}
+                        </h2>
+                        {meetings.map((m) => (
+                          <MeetingCard
+                            key={m.id}
+                            meeting={m}
+                            onChanged={reload}
+                            workspaceName={
+                              !wsFilter && m.workspace_id ? byId(m.workspace_id)?.name : undefined
+                            }
+                          />
+                        ))}
+                      </section>
+                    )))}
+          </section>
         </main>
       </div>
 

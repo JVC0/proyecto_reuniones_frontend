@@ -51,7 +51,6 @@ export default function AppShell({ session, notify }: AppShellProps) {
   const { id: userId, email: userEmail } = session.user;
   const workspacesState = useWorkspacesState(userId);
   const openCalls = useOpenCallsState(workspacesState.workspaces);
-  const scheduled = openCalls.calls.filter((c) => c.status === 'programada').length;
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === '/';
@@ -101,10 +100,6 @@ export default function AppShell({ session, notify }: AppShellProps) {
           >
             <NavItem to="/" active={isHome}>
               Agenda
-            </NavItem>
-            <NavItem to="/programadas" active={location.pathname === '/programadas'}>
-              Programadas
-              {scheduled > 0 && <span className="text-xs tabular-nums">{scheduled}</span>}
             </NavItem>
             <NavItem to="/temas" active={location.pathname === '/temas'}>
               Temas

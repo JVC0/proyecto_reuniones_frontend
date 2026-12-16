@@ -1,37 +1,58 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-import type { CallSummary } from '../lib/calls';
-import { FolderIcon, MicIcon, UsersIcon, VideoIcon } from './Icons';
-import { canEdit, meetingTitle, type Meeting } from '../lib/meetings';
+import { deleteScheduledCall, type CallSummary } from '../lib/calls';
 import { formatDate } from '../lib/format';
+import { agendaDate, canEdit, meetingTitle, type Meeting } from '../lib/meetings';
 import { ROLE_LABEL } from '../lib/workspaces';
+import { FolderIcon, MicIcon, UsersIcon, VideoIcon } from './Icons';
 
 const MAX_CARD_TAGS = 3;
 
 interface MeetingCardProps {
   meeting: Meeting;
   workspaceName?: string;
+  /** Se ha eliminado algo: la lista debe recargarse. */
+  onChanged?: () => void;
   className?: string;
 }
 
 export default function MeetingCard({
   meeting,
   workspaceName,
+  onChanged,
   className = 'flex',
 }: MeetingCardProps) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const transcribed = !!meeting.texto_bruto?.trim();
 
-  const date = new Date(meeting.created_at);
+  const date = new Date(agendaDate(meeting));
 
   const call = meeting.call;
   // Quien puede editar entra en la llamada; el resto ve la ficha.
   const joinable =
     !!call && (call.status === 'en_vivo' || call.status === 'programada') && canEdit(meeting);
 
+  const deletable = call?.status === 'programada' && meeting.role === 'owner';
+
+  async function remove() {
+    if (!window.confirm(`¿Eliminar la llamada programada “${meetingTitle(meeting)}”?`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteScheduledCall(meeting.id);
+      onChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar la llamada.');
+      setDeleting(false);
+    }
+  }
+
   return (
     <article className={`${className} gap-3 sm:gap-4`}>
       <time
-        dateTime={meeting.created_at}
-        title={formatDate(meeting.created_at)}
+        dateTime={agendaDate(meeting)}
+        title={formatDate(agendaDate(meeting))}
         className="w-12 shrink-0 pt-4 text-right text-[15px] font-semibold tabular-nums text-dark"
       >
         {date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}
@@ -69,12 +90,18 @@ export default function MeetingCard({
               </li>
             )}
             {meeting.tags.slice(0, MAX_CARD_TAGS).map((tag) => (
-              <li key={tag} className="max-w-32 truncate rounded bg-light px-1.5 text-xs font-semibold leading-5 text-dark">
+              <li
+                key={tag}
+                className="max-w-32 truncate rounded bg-light px-1.5 text-xs font-semibold leading-5 text-dark"
+              >
                 {tag}
               </li>
             ))}
             {meeting.tags.length > MAX_CARD_TAGS && (
-              <li title={meeting.tags.slice(MAX_CARD_TAGS).join(', ')} className="text-xs font-semibold">
+              <li
+                title={meeting.tags.slice(MAX_CARD_TAGS).join(', ')}
+                className="text-xs font-semibold"
+              >
                 +{meeting.tags.length - MAX_CARD_TAGS}
               </li>
             )}
@@ -82,6 +109,21 @@ export default function MeetingCard({
         </div>
 
         <StatusBadge call={call} transcribed={transcribed} />
+        {deletable && (
+          <button
+            type="button"
+            onClick={remove}
+            disabled={deleting}
+            className="relative z-10 h-10 rounded-lg border border-live px-3 text-sm font-semibold text-live disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+        )}
+        {error && (
+          <p role="alert" className="basis-full text-sm text-red-700">
+            {error}
+          </p>
+        )}
       </div>
     </article>
   );

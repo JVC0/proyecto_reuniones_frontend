@@ -27,6 +27,10 @@ export interface Meeting {
   call?: CallSummary;
 }
 
+/** Día en que se coloca en la agenda: el de la hora programada, o el de creación. */
+export const agendaDate = (m: Meeting): string =>
+  m.call?.status === 'programada' && m.call.scheduled_at ? m.call.scheduled_at : m.created_at;
+
 const DOC_COLUMNS =
   'id, created_at, titulo, transcripcion, texto_bruto, texto_resumido, owner_id, audio_path, video_path, workspace_id, tags';
 

@@ -36,10 +36,10 @@ export function callSummary(call: OpenCall): string {
 
 export const isNotification = (call: OpenCall) => !call.is_host && !call.dismissed;
 
-// El anfitrión tiene su propia página; los demás pasan por la antesala, que pide
-// el consentimiento de grabación.
+// Con el backend real se entra siempre por /llamadas/:id: él decide quién puede
+// (anfitrión y miembros del espacio). Solo el modo de prueba usa la antesala.
 export const joinPath = (call: OpenCall) =>
-  call.is_host && !TEST_SERVER ? `/llamadas/${call.meeting_id}` : `/l/${call.code}`;
+  TEST_SERVER ? `/l/${call.code}` : `/llamadas/${call.meeting_id}`;
 
 export const endOpenCall = (call: OpenCall): Promise<unknown> =>
   TEST_SERVER ? endTestCall(call.code) : endCall(call.meeting_id);

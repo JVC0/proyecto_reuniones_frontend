@@ -1,4 +1,4 @@
-import { meetingTitle, type Meeting } from './meetings';
+import { agendaDate, meetingTitle, type Meeting } from './meetings';
 
 export type StatusFilter = 'all' | 'ready' | 'pending';
 
@@ -62,7 +62,7 @@ export function filterMeetings(
   return meetings.filter((m) => {
     if (status === 'ready' && !m.texto_bruto?.trim()) return false;
     if (status === 'pending' && m.texto_bruto?.trim()) return false;
-    if (onDay && localDayKey(new Date(m.created_at)) !== onDay) return false;
+    if (onDay && localDayKey(new Date(agendaDate(m))) !== onDay) return false;
     if (wantedTags.length > 0) {
       const own = new Set(m.tags.map(normalizeSearch));
       if (!wantedTags.every((t) => own.has(t))) return false;

@@ -1,22 +1,22 @@
 import { useContext, useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
-import Spinner from '../Spinner';
-import WorkspacePicker from '../WorkspacePicker';
-import { CloseIcon, LinkIcon } from '../Icons';
 import {
   createCall,
   findAccounts,
-  type Account,
   inviteLink,
   newCallCode,
   TEST_SERVER,
+  type Account,
 } from '../../lib/calls';
-import SchedulePicker, { type Schedule } from './SchedulePicker';
-import { nextSlot } from '../../lib/schedule';
 import { ModalFooterContext } from '../../lib/modalFooter';
+import { nextSlot } from '../../lib/schedule';
 import { canWriteTo } from '../../lib/workspaces';
 import { useWorkspaces } from '../../lib/workspacesContext';
+import { CloseIcon, LinkIcon } from '../Icons';
+import Spinner from '../Spinner';
+import WorkspacePicker from '../WorkspacePicker';
+import SchedulePicker, { type Schedule } from './SchedulePicker';
 
 interface NewCallFormProps {
   userId: string;
@@ -45,7 +45,9 @@ export default function NewCallForm({
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [workspaceId, setWorkspaceId] = useState(
-    defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId) ? defaultWorkspaceId : '',
+    defaultWorkspaceId && writable.some((w) => w.id === defaultWorkspaceId)
+      ? defaultWorkspaceId
+      : '',
   );
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [scheduled, setScheduled] = useState<Schedule>(() => nextSlot());
@@ -53,10 +55,6 @@ export default function NewCallForm({
   const [draft, setDraft] = useState('');
   // Nombre de usuario de cada correo ya comprobado.
   const [names, setNames] = useState<Record<string, string>>({});
-  const [record, setRecord] = useState(true);
-  const [recordVideo, setRecordVideo] = useState(false);
-  const [transcribe, setTranscribe] = useState(true);
-  const [waitingRoom, setWaitingRoom] = useState(true);
   const [code] = useState(newCallCode);
   const [errors, setErrors] = useState<{ title?: string; when?: string; invitees?: string }>({});
   const [submitting, setSubmitting] = useState(false);
@@ -67,7 +65,10 @@ export default function NewCallForm({
   /** Devuelve la lista con lo escrito ya dentro, o null si algún correo no vale. */
   async function commitDraft(): Promise<string[] | null> {
     const typed = draft;
-    const emails = typed.toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    const emails = typed
+      .toLowerCase()
+      .split(/[\s,;]+/)
+      .filter(Boolean);
     const fail = (text: string) => {
       setErrors((e) => ({ ...e, invitees: text }));
       return null;
@@ -133,10 +134,11 @@ export default function NewCallForm({
         workspace_id: workspaceId || null,
         programada_para: date ? date.toISOString() : null,
         invitados: invited,
-        grabar: record,
-        grabar_video: recordVideo,
-        transcribir: transcribe,
-        sala_espera: waitingRoom,
+        // El backend aún no graba, transcribe llamadas ni tiene sala de espera.
+        grabar: false,
+        grabar_video: false,
+        transcribir: false,
+        sala_espera: false,
       });
       if (date) {
         notify('Llamada programada. Comparte el enlace con tus invitados.');
@@ -252,30 +254,8 @@ export default function NewCallForm({
       </div>
 
       <div className="divide-y divide-accent rounded-lg border border-accent">
-        <Switch
-          label="Grabar automáticamente"
-          hint="Se graba desde que empieza la llamada"
-          checked={record}
-          onChange={setRecord}
-        />
-        <Switch
-          label="Grabar también el vídeo"
-          hint={recordVideo ? 'Se guardan el audio y el vídeo' : 'Solo se guarda el audio'}
-          checked={recordVideo}
-          onChange={setRecordVideo}
-        />
-        <Switch
-          label="Transcribir al terminar"
-          hint="Sabrá quién dijo qué"
-          checked={transcribe}
-          onChange={setTranscribe}
-        />
-        <Switch
-          label="Sala de espera para externos"
-          hint="Tú los admites antes de entrar"
-          checked={waitingRoom}
-          onChange={setWaitingRoom}
-        />
+        <Switch label="Grabar Conversacion" hint="Se graba desde que empieza la llamada" />
+        <Switch label="Grabar también el vídeo" hint="Solo se guarda el audio" />
       </div>
 
       {footer &&
@@ -316,31 +296,24 @@ export default function NewCallForm({
 interface SwitchProps {
   label: string;
   hint: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
 }
 
-function Switch({ label, hint, checked, onChange }: SwitchProps) {
+// Opciones que el backend todavía no ofrece: se muestran apagadas y sin efecto.
+function Switch({ label, hint }: SwitchProps) {
   return (
-    <button
-      type="button"
+    <div
       role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-center gap-3 px-3.5 py-2 text-left"
+      aria-checked={false}
+      aria-disabled
+      className="flex w-full items-center gap-3 px-3.5 py-2 opacity-60"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-dark">{label}</span>
-        <span className="block text-xs text-muted">{hint}</span>
+        <span className="block text-xs text-muted">{hint} · Próximamente</span>
       </span>
-      <span
-        aria-hidden
-        className={`relative h-6.5 w-11 shrink-0 rounded-full transition ${checked ? 'bg-primary' : 'bg-accent'}`}
-      >
-        <span
-          className={`absolute top-0.75 size-5 rounded-full bg-white shadow transition-all ${checked ? 'left-5.25' : 'left-0.75'}`}
-        />
+      <span aria-hidden className="relative h-6.5 w-11 shrink-0 rounded-full bg-accent">
+        <span className="absolute left-0.75 top-0.75 size-5 rounded-full bg-white shadow" />
       </span>
-    </button>
+    </div>
   );
 }

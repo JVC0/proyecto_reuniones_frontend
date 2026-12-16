@@ -13,6 +13,8 @@ export interface CallSummary {
   participants: number;
   externals: number;
   duration_seconds: number | null;
+  /** ISO 8601; solo en las llamadas programadas. */
+  scheduled_at: string | null;
 }
 
 export const isCallActive = (call: CallSummary | undefined) =>
@@ -25,7 +27,7 @@ export const isCallActive = (call: CallSummary | undefined) =>
 export async function fetchCallSummaries(): Promise<Map<number, CallSummary>> {
   const { data, error } = await supabase
     .from('calls')
-    .select('doc_id, status, recording, participants, externals, duration_seconds');
+    .select('doc_id, status, recording, participants, externals, duration_seconds, scheduled_at');
   if (error) return new Map();
   return new Map(((data ?? []) as CallSummary[]).map((call) => [call.doc_id, call]));
 }
@@ -240,6 +242,46 @@ export async function fetchCallAccess(meetingId: number): Promise<CallAccess> {
     titulo: row?.titulo?.trim() || 'Llamada',
     codigo: '',
     anfitrion: row?.owner_id === userId,
+  };
+}
+
+/** Elimina una llamada programada (la reunión y su fila en "calls"). Solo su dueño. */
+export async function deleteScheduledCall(meetingId: number): Promise<void> {
+  const { data, error } = await supabase
+    .from(MEETINGS_TABLE)
+    .delete()
+    .eq('id', meetingId)
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('No se pudo eliminar: solo quien organiza puede hacerlo.');
+}
+
+export interface CallLobbyInfo {
+  titulo: string;
+  anfitrion: boolean;
+  status: CallStatus;
+  /** ISO 8601; null si la llamada no está programada. */
+  scheduled_at: string | null;
+}
+
+/** Lo que enseña la sala de espera antes de pedir el token. */
+export async function fetchCallLobby(meetingId: number): Promise<CallLobbyInfo> {
+  const { data: session } = await supabase.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId) throw new Error('Debes iniciar sesión.');
+
+  const [{ data: doc }, { data: call }] = await Promise.all([
+    supabase.from(MEETINGS_TABLE).select('titulo, owner_id').eq('id', meetingId).maybeSingle(),
+    supabase.from('calls').select('status, scheduled_at').eq('doc_id', meetingId).maybeSingle(),
+  ]);
+  const row = doc as { titulo: string | null; owner_id: string } | null;
+  const callRow = call as { status: CallStatus; scheduled_at: string | null } | null;
+  if (!row || !callRow) throw new Error('No se encontró la llamada, o no tienes acceso a ella.');
+  return {
+    titulo: row.titulo?.trim() || 'Llamada',
+    anfitrion: row.owner_id === userId,
+    status: callRow.status,
+    scheduled_at: callRow.status === 'programada' ? callRow.scheduled_at : null,
   };
 }
 
