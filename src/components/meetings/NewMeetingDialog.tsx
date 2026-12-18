@@ -3,7 +3,7 @@ import NewCallForm from '../calls/NewCallForm';
 import NewMeetingForm from './NewMeetingForm';
 import SegmentedControl from '../ui/SegmentedControl';
 
-const FILE_UPLOAD_ENABLED = false;
+const FILE_UPLOAD_ENABLED = true;
 
 type Props = ComponentProps<typeof NewMeetingForm> & { onCancel: () => void };
 

@@ -56,7 +56,7 @@ function Badge({ tone, children }: { tone: 'live' | 'soon' | 'off'; children: st
     off: 'bg-accent text-muted',
   }[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${style}`}>
+    <span className={`inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-semibold ${style}`}>
       {tone === 'live' && <span className="size-2 rounded-full bg-live" />}
       {children}
     </span>
@@ -70,7 +70,7 @@ function Status({ on, Icon, OffIcon, label }: { on: boolean; Icon: IconComponent
       <span className={`flex size-8 items-center justify-center rounded-full ${on ? 'bg-light text-primary' : 'bg-accent text-muted'}`}>
         <Shown size={16} />
       </span>
-      {label} {on ? 'activado' : 'apagado'}
+      {label} {on ? `activad${label === 'Cámara' ? 'a' : 'o'}` : `apagad${label === 'Cámara' ? 'a' : 'o'}`}
     </li>
   );
 }
@@ -109,7 +109,7 @@ export default function CallLobby({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
         <span className="font-display text-xl font-bold tracking-tight text-dark">Reuniones</span>
         {userName && (
           <span className="flex items-center gap-2.5 rounded-full border border-accent bg-surface py-1 pl-1 pr-4 text-sm font-medium text-dark">
@@ -121,8 +121,8 @@ export default function CallLobby({
         )}
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pb-12 pt-2 sm:px-8">
-        <div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pb-6 sm:px-8 sm:pb-12 sm:pt-2">
+        <div className="grid w-full gap-4 sm:gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
           <DevicePreview
             value={choices}
             onChange={onChoices}
@@ -130,8 +130,8 @@ export default function CallLobby({
             name={userName || undefined}
           />
 
-          <section className="flex flex-col gap-6 rounded-3xl border border-accent bg-surface p-6 shadow-sm sm:p-8">
-            <div className="flex flex-col gap-3">
+          <section className="flex flex-col gap-4 rounded-3xl border border-accent bg-surface p-4 shadow-sm sm:gap-6 sm:p-8">
+            <div className="flex flex-col gap-2 sm:gap-3">
               {ended ? (
                 <Badge tone="off">Terminada</Badge>
               ) : info.status === 'en_vivo' ? (
@@ -139,7 +139,7 @@ export default function CallLobby({
               ) : (
                 <Badge tone="soon">Programada</Badge>
               )}
-              <h1 className="wrap-break-word text-3xl font-bold leading-tight tracking-tight text-dark sm:text-4xl">
+              <h1 className="wrap-break-word text-2xl font-bold leading-tight tracking-tight text-dark sm:text-4xl">
                 {info.titulo}
               </h1>
               <p className="text-sm text-muted">
@@ -148,12 +148,12 @@ export default function CallLobby({
             </div>
 
             {date && (
-              <div className="flex items-center gap-3 rounded-2xl bg-light p-4">
+              <div className="flex items-center gap-3 rounded-2xl bg-light p-3 sm:p-4">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-primary">
                   <CalendarIcon size={22} />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-semibold capitalize text-dark">{date}</p>
+                  <p className="font-semibold text-dark first-letter:uppercase">{date}</p>
                   <p className="text-sm text-muted">a las {time}</p>
                 </div>
               </div>
@@ -175,10 +175,17 @@ export default function CallLobby({
               </div>
             )}
 
-            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {/* En móvil sobra: los botones sobre la vista previa ya lo muestran. */}
+            <ul className="hidden flex-wrap gap-x-6 gap-y-2 sm:flex">
               <Status on={choices.mic} Icon={MicIcon} OffIcon={MicOffIcon} label="Micrófono" />
               <Status on={choices.camera} Icon={VideoIcon} OffIcon={VideoOffIcon} label="Cámara" />
             </ul>
+
+            {info.grabar && !ended && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                <b>Esta llamada se grabará.</b> El audio se graba al entrar y se transcribe después.
+              </p>
+            )}
 
             {(ended || notice) && (
               <p role="alert" className="rounded-xl bg-live-bg px-4 py-3 text-sm text-live">

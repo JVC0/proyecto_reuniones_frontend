@@ -49,6 +49,7 @@ export default function NewCallForm({
   );
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [scheduled, setScheduled] = useState<Schedule>(() => nextSlot());
+  const [record, setRecord] = useState(false);
   const [code] = useState(newCallCode);
   const [errors, setErrors] = useState<{ title?: string; when?: string; workspace?: string }>({});
   const [submitting, setSubmitting] = useState(false);
@@ -83,9 +84,9 @@ export default function NewCallForm({
         workspace_id: workspaceId,
         programada_para: date ? date.toISOString() : null,
         invitados: [],
-        grabar: false,
+        grabar: record,
         grabar_video: false,
-        transcribir: false,
+        transcribir: record,
         sala_espera: false,
       });
       if (date) {
@@ -165,8 +166,13 @@ export default function NewCallForm({
       </div>
 
       <div className="divide-y divide-accent rounded-lg border border-accent">
-        <Switch label="Grabar Conversacion" hint="Se graba desde que empieza la llamada" />
-        <Switch label="Grabar también el vídeo" hint="Solo se guarda el audio" />
+        <Switch
+          label="Grabar conversación"
+          hint="Empieza sola al entrar y se transcribe al detenerla"
+          checked={record}
+          onChange={setRecord}
+        />
+        <Switch label="Grabar también el vídeo" hint="Solo se guarda el audio · Próximamente" />
       </div>
 
       {footer &&
@@ -207,23 +213,33 @@ export default function NewCallForm({
 interface SwitchProps {
   label: string;
   hint: string;
+  checked?: boolean;
+  onChange?: (checked: boolean) => void;
 }
 
-function Switch({ label, hint }: SwitchProps) {
+// Sin onChange se muestra desactivado.
+function Switch({ label, hint, checked = false, onChange }: SwitchProps) {
   return (
-    <div
+    <button
+      type="button"
       role="switch"
-      aria-checked={false}
-      aria-disabled
-      className="flex w-full items-center gap-3 px-3.5 py-2 opacity-60"
+      aria-checked={checked}
+      disabled={!onChange}
+      onClick={() => onChange?.(!checked)}
+      className="flex w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-60"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-dark">{label}</span>
-        <span className="block text-xs text-muted">{hint} · Próximamente</span>
+        <span className="block text-xs text-muted">{hint}</span>
       </span>
-      <span aria-hidden className="relative h-6.5 w-11 shrink-0 rounded-full bg-accent">
-        <span className="absolute left-0.75 top-0.75 size-5 rounded-full bg-white shadow" />
+      <span
+        aria-hidden
+        className={`relative h-6.5 w-11 shrink-0 rounded-full ${checked ? 'bg-primary' : 'bg-accent'}`}
+      >
+        <span
+          className={`absolute top-0.75 size-5 rounded-full bg-white shadow transition-all ${checked ? 'left-5.25' : 'left-0.75'}`}
+        />
       </span>
-    </div>
+    </button>
   );
 }

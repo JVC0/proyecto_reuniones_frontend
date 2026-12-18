@@ -8,6 +8,7 @@ import FilterSelect from '../components/ui/FilterSelect';
 import { CloseIcon, FolderIcon, PlusIcon, RefreshIcon, UsersIcon } from '../components/ui/Icons';
 import MeetingCard from '../components/meetings/MeetingCard';
 import Modal from '../components/ui/Modal';
+import Select from '../components/ui/Select';
 import NewMeetingDialog from '../components/meetings/NewMeetingDialog';
 import NewWorkspaceForm from '../components/workspaces/NewWorkspaceForm';
 import SearchInput from '../components/ui/SearchInput';
@@ -351,8 +352,34 @@ export default function HomePage({ session, notify }: HomePageProps) {
               markedDays={meetingDays}
             />
           </div>
-          <nav aria-label="Workspaces">
-            <p className="hidden px-3 pb-1 font-bold text-dark lg:block">Workspaces</p>
+          <div className="flex gap-2 lg:hidden">
+            <Select
+              aria-label="Workspace"
+              value={wsFilter ?? ''}
+              onChange={(id) =>
+                navigate(id === 'manage' ? '/workspaces' : id ? `/?ws=${id}` : '/')
+              }
+              options={[
+                { value: '', label: 'Todas las reuniones' },
+                ...workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
+                ...(manyWorkspaces ? [{ value: 'manage', label: 'Ver todos los espacios…' }] : []),
+              ]}
+              icon={<FolderIcon size={18} className="shrink-0 text-primary" />}
+              wrapperClass="min-w-0 flex-1"
+              className="h-11 rounded-lg border border-accent bg-surface px-3 text-[15px] font-semibold text-dark"
+            />
+            <button
+              type="button"
+              onClick={() => setNewWorkspaceOpen(true)}
+              aria-label="Nuevo espacio"
+              title="Nuevo espacio"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-accent bg-surface text-primary"
+            >
+              <PlusIcon size={18} />
+            </button>
+          </div>
+          <nav aria-label="Workspaces" className="hidden lg:block">
+            <p className="px-3 pb-1 font-bold text-dark">Workspaces</p>
             <div className="flex gap-1 overflow-x-auto lg:flex-col">
               <SpaceLink to="/" active={!wsFilter}>
                 Todas
@@ -384,9 +411,9 @@ export default function HomePage({ session, notify }: HomePageProps) {
           </nav>
         </aside>
 
-        <main ref={mainRef} className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1 basis-52">
+        <main ref={mainRef} className="order-2 min-w-0 flex-1 lg:order-none">
+          <div className="flex items-center gap-2 sm:flex-wrap">
+            <div className="min-w-0 flex-1 sm:basis-52">
               <h1 className="truncate text-[28px] font-bold tracking-tight text-dark sm:text-[34px]">
                 {heading}
               </h1>
@@ -449,7 +476,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
             />
             <div className="flex flex-wrap gap-2 sm:flex-nowrap">
               <DayPicker
-                className="min-w-0 flex-1 sm:flex-none lg:hidden"
+                className="min-w-0 basis-full sm:flex-none sm:basis-auto lg:hidden"
                 value={filters.day}
                 onChange={(day) => setFilter('dia', day)}
                 markedDays={meetingDays}
@@ -551,7 +578,7 @@ export default function HomePage({ session, notify }: HomePageProps) {
         </main>
 
         {workspace && (
-          <div ref={themesRef} className="min-w-0 lg:sticky lg:top-4 lg:shrink-0 lg:self-start">
+          <div ref={themesRef} className="order-1 min-w-0 lg:order-none lg:sticky lg:top-4 lg:shrink-0 lg:self-start">
             <WorkspaceThemesBox workspace={workspace} />
           </div>
         )}

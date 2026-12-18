@@ -11,6 +11,7 @@ import {
   type CallAccess,
   type CallLobbyInfo,
 } from '../lib/calls/calls';
+import { useRecording } from '../lib/calls/useRecording';
 import { fetchProfile } from '../lib/account/profile';
 import { supabase } from '../lib/shared/supabase';
 
@@ -27,6 +28,12 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const recording = useRecording({
+    meetingId,
+    inCall: !!access,
+    autoRecord: !!info?.grabar,
+    notify,
+  });
 
   useEffect(() => {
     let active = true;
@@ -78,6 +85,15 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     } finally {
       setJoining(false);
     }
+  }
+
+  async function end() {
+    try {
+      await recording.stopIfRecording();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'No se pudo detener la grabación.');
+    }
+    await endCall(meetingId);
   }
 
   if (left) {
@@ -150,9 +166,14 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
       choices={choices}
       inviteUrl={`${window.location.origin}${import.meta.env.BASE_URL}llamadas/${meetingId}`}
       notify={notify}
+      recorder={recording}
       host={
         access.anfitrion
-          ? { state: null, admit: () => Promise.resolve(), end: () => endCall(meetingId) }
+          ? {
+              state: null,
+              admit: () => Promise.resolve(),
+              end,
+            }
           : null
       }
       onLeave={(reason) => {

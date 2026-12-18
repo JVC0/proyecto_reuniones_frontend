@@ -65,7 +65,7 @@ export default function DevicePreview({ value, onChange, initials, name }: Devic
   }, [video.stream]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <div className="call-room relative flex aspect-16/10 items-center justify-center overflow-hidden rounded-3xl bg-(--call-tile) text-white shadow-xl shadow-black/15 ring-1 ring-black/10">
         {video.stream ? (
           <video
@@ -118,7 +118,7 @@ export default function DevicePreview({ value, onChange, initials, name }: Devic
         </p>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex gap-2 sm:gap-3">
         <DeviceSelect
           icon={MicIcon}
           label="Micrófono"
@@ -171,8 +171,10 @@ function DeviceSelect({ icon: Icon, label, devices, value, onChange }: DeviceSel
   const labelId = useId();
 
   return (
-    <div className="flex min-w-0 flex-1 basis-44 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-      <span id={labelId}>{label}</span>
+    <div className="flex min-w-0 flex-1 basis-0 flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+      <span id={labelId} className="sr-only sm:not-sr-only">
+        {label}
+      </span>
       <Select
         aria-labelledby={labelId}
         value={value ?? ''}

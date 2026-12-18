@@ -8,6 +8,7 @@ import {
   useChat,
   useConnectionState,
   useIsMuted,
+  useIsRecording,
   useIsSpeaking,
   useLocalParticipant,
   useParticipantInfo,
@@ -23,10 +24,9 @@ import {
   LinkIcon,
   MicIcon,
   MicOffIcon,
-  PauseIcon,
-  PlayIcon,
   ScreenShareIcon,
   SendIcon,
+  StopIcon,
   UsersIcon,
   VideoIcon,
   VideoOffIcon,
@@ -34,6 +34,7 @@ import {
 import Elapsed from './Elapsed';
 import Spinner from '../ui/Spinner';
 import type { HostState } from '../../lib/calls/calls';
+import type { RecordingStatus } from '../../lib/calls/recording';
 
 export interface DeviceChoices {
   mic: boolean;
@@ -45,8 +46,13 @@ export interface DeviceChoices {
 export interface HostControls {
   state: HostState | null;
   admit: (requestId: string) => Promise<unknown>;
-  setRecording?: (record: boolean) => Promise<unknown>;
   end: () => Promise<unknown>;
+}
+
+export interface RecorderControls {
+  status: RecordingStatus;
+  onConnected: () => Promise<unknown>;
+  stop: () => Promise<unknown>;
 }
 
 interface CallRoomProps {
@@ -55,6 +61,7 @@ interface CallRoomProps {
   title: string;
   choices: DeviceChoices;
   host: HostControls | null;
+  recorder?: RecorderControls;
   inviteUrl: string;
   startedAt?: number;
   onLeave: (reason: 'left' | 'ended' | 'lost') => void;
@@ -116,8 +123,6 @@ interface RoomMetadata {
   titulo?: string;
   iniciada_en?: string;
   transcribir?: boolean;
-  grabado_segundos?: number;
-  grabando_desde?: string | null;
 }
 
 interface ParticipantMetadata {
@@ -135,11 +140,19 @@ function parseMetadata<T extends object>(raw: string | undefined): Partial<T> {
   }
 }
 
-function Room({ title, host, inviteUrl, startedAt, onLeave, notify }: CallRoomProps) {
+function Room({ title, host, recorder, inviteUrl, startedAt, onLeave, notify }: CallRoomProps) {
   const [panel, setPanel] = useState<'people' | 'chat'>('people');
   const meta = parseMetadata<RoomMetadata>(useRoomInfo().metadata);
-  const recording = !!meta.grabando_desde;
+  // Lo que informa LiveKit llega a todos, también a los invitados.
+  const roomRecording = useIsRecording();
+  const status = recorder?.status;
+  const recording = roomRecording || status === 'active' || status === 'ending';
   const connection = useConnectionState();
+
+  useEffect(() => {
+    if (connection === ConnectionState.Connected) void recorder?.onConnected();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection]);
   const chat = useChat();
   const participants = useParticipants();
   const tracks = useTracks(
@@ -182,7 +195,7 @@ function Room({ title, host, inviteUrl, startedAt, onLeave, notify }: CallRoomPr
             {connection === ConnectionState.Connecting ? 'Conectando…' : 'Reconectando…'}
           </span>
         )}
-        {recording && <RecordingBadge meta={meta} />}
+        {recording && <RecordingBadge />}
         {meta.transcribir && (
           <span className="text-sm text-(--call-muted)">Se transcribirá al terminar</span>
         )}
@@ -224,6 +237,7 @@ function Room({ title, host, inviteUrl, startedAt, onLeave, notify }: CallRoomPr
 
       <Controls
         host={host}
+        recorder={recorder}
         recording={recording}
         panel={panel}
         setPanel={setPanel}
@@ -234,24 +248,11 @@ function Room({ title, host, inviteUrl, startedAt, onLeave, notify }: CallRoomPr
   );
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-function RecordingBadge({ meta }: { meta: Partial<RoomMetadata> }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const since = meta.grabando_desde ? Date.parse(meta.grabando_desde) : NaN;
-  const seconds = Number.isNaN(since)
-    ? null
-    : (meta.grabado_segundos ?? 0) + Math.max(0, Math.floor((now - since) / 1000));
-
+function RecordingBadge() {
   return (
-    <span className="flex items-center gap-2 rounded-full bg-red-950 px-3 py-1.5 text-sm font-semibold tabular-nums text-red-100">
+    <span className="flex items-center gap-2 rounded-full bg-red-950 px-3 py-1.5 text-sm font-semibold text-red-100">
       <span className="size-2.5 rounded-full bg-red-500" />
-      REC{seconds !== null && ` ${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`}
+      REC
     </span>
   );
 }
@@ -457,6 +458,7 @@ function Chat({ chat, notify }: ChatProps) {
 
 interface ControlsProps {
   host: HostControls | null;
+  recorder?: RecorderControls;
   recording: boolean;
   panel: 'people' | 'chat';
   setPanel: (panel: 'people' | 'chat') => void;
@@ -464,10 +466,13 @@ interface ControlsProps {
   notify: (text: string) => void;
 }
 
-function Controls({ host, recording, panel, setPanel, onLeave, notify }: ControlsProps) {
+function Controls({ host, recorder, recording, panel, setPanel, onLeave, notify }: ControlsProps) {
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } =
     useLocalParticipant();
   const [busy, setBusy] = useState<'recording' | 'end' | null>(null);
+
+  const recorderBusy =
+    busy === 'recording' || recorder?.status === 'starting' || recorder?.status === 'ending';
 
   const device = (change: Promise<unknown>) =>
     void change.catch(() => notify('No se pudo cambiar. Revisa los permisos del navegador.'));
@@ -521,20 +526,18 @@ function Controls({ host, recording, panel, setPanel, onLeave, notify }: Control
       >
         {panel === 'chat' ? <UsersIcon size={22} /> : <ChatIcon size={22} />}
       </Round>
-      {host?.setRecording && (
+      {recorder && (recording || recorder.status === 'starting') && (
         <Round
-          label={recording ? 'Pausar grabación' : 'Grabar'}
-          off={recording}
-          disabled={busy === 'recording'}
-          onClick={() => run('recording', () => host.setRecording!(!recording))}
+          label="Detener grabación"
+          off
+          disabled={recorderBusy}
+          onClick={() => {
+            if (window.confirm('¿Seguro que quieres parar la grabación?')) {
+              void run('recording', recorder.stop);
+            }
+          }}
         >
-          {busy === 'recording' ? (
-            <Spinner />
-          ) : recording ? (
-            <PauseIcon size={22} />
-          ) : (
-            <PlayIcon size={22} />
-          )}
+          {recorderBusy ? <Spinner /> : <StopIcon size={22} />}
         </Round>
       )}
       <StartAudio

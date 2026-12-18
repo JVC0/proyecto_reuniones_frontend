@@ -147,7 +147,7 @@ async function createSupabaseCall(call: NewCall) {
     status: call.programada_para ? 'programada' : 'en_vivo',
     scheduled_at: call.programada_para,
     invitees: call.invitados,
-    auto_record: false,
+    auto_record: call.grabar,
     record_video: false,
     transcribe: call.transcribir,
     waiting_room: call.sala_espera,
@@ -251,6 +251,7 @@ export interface CallLobbyInfo {
   anfitrion: boolean;
   status: CallStatus;
   scheduled_at: string | null;
+  grabar: boolean;
 }
 
 export async function fetchCallLobby(meetingId: number): Promise<CallLobbyInfo> {
@@ -260,18 +261,20 @@ export async function fetchCallLobby(meetingId: number): Promise<CallLobbyInfo> 
 
   const [{ data: doc }, { data: call }] = await Promise.all([
     supabase.from(MEETINGS_TABLE).select('titulo, owner_id').eq('id', meetingId).maybeSingle(),
-    supabase.from('calls').select('status, scheduled_at').eq('doc_id', meetingId).maybeSingle(),
+    supabase.from('calls').select('status, scheduled_at, auto_record').eq('doc_id', meetingId).maybeSingle(),
   ]);
   const row = doc as { titulo: string | null; owner_id: string } | null;
   const callRow = call as {
     status: CallStatus;
     scheduled_at: string | null;
+    auto_record: boolean;
   } | null;
   if (!row || !callRow) throw new Error('No se encontró la llamada, o no tienes acceso a ella.');
   return {
     titulo: row.titulo?.trim() || 'Llamada',
     anfitrion: row.owner_id === userId,
     status: callRow.status,
+    grabar: callRow.auto_record,
     scheduled_at: callRow.status === 'programada' ? callRow.scheduled_at : null,
   };
 }

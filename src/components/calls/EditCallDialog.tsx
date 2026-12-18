@@ -71,6 +71,7 @@ export default function EditCallDialog({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             disabled={saving}
+            aria-invalid={!!error && !title.trim()}
             className="h-11 w-full rounded-lg border border-accent bg-surface px-3 text-[15px] text-dark outline-hidden focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
           />
         </label>

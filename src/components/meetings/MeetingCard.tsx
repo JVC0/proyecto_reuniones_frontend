@@ -109,23 +109,24 @@ export default function MeetingCard({
 
         <StatusBadge call={call} transcribed={transcribed} />
         {deletable && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="relative z-10 h-10 rounded-lg border border-accent px-3 text-sm font-semibold text-dark hover:bg-light"
-          >
-            Editar
-          </button>
-        )}
-        {deletable && (
-          <button
-            type="button"
-            onClick={remove}
-            disabled={deleting}
-            className="relative z-10 h-10 rounded-lg border border-live px-3 text-sm font-semibold text-live disabled:opacity-60"
-          >
-            Cancelar
-          </button>
+          /* En móvil los dos botones comparten una fila a partes iguales. */
+          <div className="flex basis-full gap-2 sm:basis-auto">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="relative z-10 h-11 flex-1 rounded-lg border border-accent px-3 text-sm font-semibold text-dark hover:bg-light sm:h-10 sm:flex-none"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              onClick={remove}
+              disabled={deleting}
+              className="relative z-10 h-11 flex-1 rounded-lg border border-live px-3 text-sm font-semibold text-live disabled:opacity-60 sm:h-10 sm:flex-none"
+            >
+              Cancelar
+            </button>
+          </div>
         )}
         {error && (
           <p role="alert" className="basis-full text-sm text-red-700">
