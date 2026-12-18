@@ -20,6 +20,28 @@
   --color-on-live: #ffffff;
   --color-warn: #7a4a00;
   --color-warn-bg: #fdf0d5;
+
+  --animate-fade-in: fade-in 0.45s ease-out;
+  --animate-pop-in: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-slide-up: slide-up 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-in: sheet-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-bump: bump 0.6s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; scale: 0.85; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; translate: 0 2.5rem; }
+  }
+  @keyframes sheet-in {
+    from { translate: 0 100%; }
+  }
+  @keyframes bump {
+    50% { scale: 1.6; }
+  }
 }
 
 :root[data-theme="light"] {
@@ -105,7 +127,6 @@ body {
   }
 }
 
-/* "You are here": the current page, the logo, anything switched on. */
 .marker {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
@@ -232,7 +253,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* The line being spoken: a stronger tint and an outline in the speaker's colour. */
 .transcript-bubble[data-active] {
   background: color-mix(in srgb, var(--spk, var(--color-primary)) 24%, var(--t-bubble));
   box-shadow: 0 0 0 2px var(--spk, var(--color-primary));
@@ -297,7 +317,6 @@ body {
   text-align: center;
 }
 
-/* Speaker colours are tuned for the page, so lift them on the black caption. */
 .media-caption strong {
   margin-right: 0.5em;
   filter: brightness(1.8) saturate(0.8);
@@ -307,7 +326,6 @@ body {
   font-size: 1.25rem;
 }
 
-/* On phones the video is sticky: keep the followed line out from under it. */
 @media (max-width: 1023px) {
   .has-video .transcript li {
     scroll-margin-top: 45dvh;
@@ -342,7 +360,6 @@ body {
   outline-color: #fff;
 }
 
-/* La sala es oscura en todos los temas, teñida con el color de cada uno. */
 .call-room {
   --call-bg: color-mix(in srgb, var(--color-primary) 18%, #0c0f0d);
   --call-panel: color-mix(in srgb, var(--color-primary) 24%, #0f1311);

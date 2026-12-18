@@ -1,13 +1,13 @@
 import { useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
-import AuthLayout from '../components/AuthLayout';
-import Field from '../components/Field';
-import GoogleSection from '../components/GoogleSection';
-import SubmitButton from '../components/SubmitButton';
-import { LockIcon, MailIcon } from '../components/Icons';
-import { authErrorMessage } from '../lib/authErrors';
-import { supabase } from '../lib/supabase';
-import { validateEmail, validatePassword } from '../lib/validators';
+import AuthLayout from '../components/layout/AuthLayout';
+import Field from '../components/ui/Field';
+import GoogleSection from '../components/profile/GoogleSection';
+import SubmitButton from '../components/ui/SubmitButton';
+import { LockIcon, MailIcon } from '../components/ui/Icons';
+import { authErrorMessage } from '../lib/account/authErrors';
+import { supabase } from '../lib/shared/supabase';
+import { validateEmail, validatePassword } from '../lib/account/validators';
 
 interface LoginPageProps {
   notify: (text: string) => void;

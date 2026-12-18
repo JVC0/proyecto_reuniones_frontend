@@ -1,69 +1,99 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
-import Spinner from '../components/Spinner';
+import CallLobby from '../components/calls/CallLobby';
+import CallRoom, { type DeviceChoices } from '../components/calls/CallRoom';
+import Spinner from '../components/ui/Spinner';
 import {
-  admitGuest,
   endCall,
   fetchCallAccess,
-  fetchHostState,
-  inviteLink,
-  setCallRecording,
+  fetchCallLobby,
+  openCallNow,
   type CallAccess,
-  type HostState,
-} from '../lib/calls';
-
-const POLL_MS = 3000;
-const DEVICES: DeviceChoices = { mic: true, camera: true };
+  type CallLobbyInfo,
+} from '../lib/calls/calls';
+import { useRecording } from '../lib/calls/useRecording';
+import { fetchProfile } from '../lib/account/profile';
+import { supabase } from '../lib/shared/supabase';
 
 export default function CallPage({ notify }: { notify: (text: string) => void }) {
   const meetingId = Number(useParams().id);
   const navigate = useNavigate();
+  const [info, setInfo] = useState<CallLobbyInfo | null>(null);
+  const [userName, setUserName] = useState('');
+  const [choices, setChoices] = useState<DeviceChoices>({ mic: true, camera: true });
   const [access, setAccess] = useState<CallAccess | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [hostState, setHostState] = useState<HostState | null>(null);
+  const recording = useRecording({
+    meetingId,
+    inCall: !!access,
+    autoRecord: !!info?.grabar,
+    notify,
+  });
 
   useEffect(() => {
     let active = true;
-    fetchCallAccess(meetingId).then(
-      (next) => active && setAccess(next),
+    fetchCallLobby(meetingId).then(
+      (next) => active && setInfo(next),
       (err: Error) => active && setError(err.message),
     );
+    supabase.auth
+      .getSession()
+      .then(({ data }) => (data.session ? fetchProfile(data.session.user.id) : null))
+      .then(
+        (profile) => active && setUserName(profile?.username ?? ''),
+        () => {},
+      );
     return () => {
       active = false;
     };
   }, [meetingId, attempt]);
 
-  const isHost = !!access?.anfitrion;
-  useEffect(() => {
-    if (!isHost) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = () => {
-      fetchHostState(meetingId)
-        .then(
-          (next) => {
-            if (active) setHostState(next);
-          },
-          () => {},
-        )
-        .finally(() => {
-          if (active) timer = setTimeout(poll, POLL_MS);
-        });
-    };
-    poll();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [isHost, meetingId]);
-
   function retry() {
     setError(null);
-    setAccess(null);
+    setInfo(null);
     setAttempt((n) => n + 1);
+  }
+
+  async function openNow() {
+    setOpening(true);
+    setNotice(null);
+    try {
+      await openCallNow(meetingId);
+      setInfo((current) =>
+        current && { ...current, status: 'en_vivo', scheduled_at: null },
+      );
+      notify('Llamada abierta: los invitados ya pueden unirse.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'No se pudo abrir la llamada.');
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  async function join() {
+    setJoining(true);
+    setNotice(null);
+    try {
+      setAccess(await fetchCallAccess(meetingId));
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'No se pudo entrar en la llamada.');
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  async function end() {
+    try {
+      await recording.stopIfRecording();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'No se pudo detener la grabación.');
+    }
+    await endCall(meetingId);
   }
 
   if (left) {
@@ -74,10 +104,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
           <p className="mt-1 text-sm text-muted">Sigue abierta hasta que la termines.</p>
           <button
             type="button"
-            onClick={() => {
-              setLeft(false);
-              retry();
-            }}
+            onClick={() => setLeft(false)}
             className="mt-5 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary"
           >
             Volver a la llamada
@@ -90,7 +117,7 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     );
   }
 
-  if (error || !access) {
+  if (error || !info) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background p-4">
         {error ? (
@@ -115,35 +142,48 @@ export default function CallPage({ notify }: { notify: (text: string) => void })
     );
   }
 
+  if (!access) {
+    return (
+      <CallLobby
+        info={info}
+        userName={userName}
+        choices={choices}
+        onChoices={setChoices}
+        joining={joining}
+        notice={notice}
+        onJoin={() => void join()}
+        onOpenNow={() => void openNow()}
+        opening={opening}
+      />
+    );
+  }
+
   return (
     <CallRoom
       url={access.url}
       token={access.token}
       title={access.titulo}
-      choices={DEVICES}
-      inviteUrl={inviteLink(access.codigo)}
+      choices={choices}
+      inviteUrl={`${window.location.origin}${import.meta.env.BASE_URL}llamadas/${meetingId}`}
       notify={notify}
+      recorder={recording}
       host={
         access.anfitrion
           ? {
-              state: hostState,
-              admit: (requestId) =>
-                admitGuest(meetingId, requestId).then(() =>
-                  setHostState(
-                    (s) => s && { en_espera: s.en_espera.filter((g) => g.id !== requestId) },
-                  ),
-                ),
-              setRecording: (record) => setCallRecording(meetingId, record),
-              end: () => endCall(meetingId),
+              state: null,
+              admit: () => Promise.resolve(),
+              end,
             }
           : null
       }
       onLeave={(reason) => {
         if (reason === 'lost') {
-          setError('Se perdió la conexión con la llamada.');
+          setAccess(null);
+          setNotice('Se perdió la conexión con la llamada.');
           return;
         }
         if (reason === 'left') {
+          setAccess(null);
           setLeft(true);
           return;
         }

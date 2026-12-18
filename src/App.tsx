@@ -1,22 +1,23 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
-import AppShell from './components/AppShell';
+import AppShell from './components/layout/AppShell';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './lib/supabase';
-import { takeAuthErrorFromUrl } from './lib/google';
-import { useToast } from './components/Toast';
-import Spinner from './components/Spinner';
+import { supabase } from './lib/shared/supabase';
+import { takeAuthErrorFromUrl } from './lib/account/google';
+import { TEST_SERVER } from './lib/calls/calls';
+import { useToast } from './components/ui/Toast';
+import Spinner from './components/ui/Spinner';
 import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
 import HomePage from './screens/HomePage';
 import MeetingPage from './screens/MeetingPage';
 import ThemesPage from './screens/ThemesPage';
 import NotificationsPage from './screens/NotificationsPage';
-import SchedulePage from './screens/SchedulePage';
+import WorkspacesPage from './screens/WorkspacesPage';
 
-// LiveKit pesa: solo se descarga al entrar en una llamada.
 const CallPage = lazy(() => import('./screens/CallPage'));
 const GuestPage = lazy(() => import('./screens/GuestPage'));
+const CallLinkPage = lazy(() => import('./screens/CallLinkPage'));
 
 const loading = (
   <div className="flex min-h-dvh items-center justify-center bg-background">
@@ -65,7 +66,6 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'SIGNED_OUT') {
         setSignedOut(true);
-        // Chats with the assistant must not be left for the next account in this tab.
         try {
           sessionStorage.clear();
         } catch {}
@@ -95,12 +95,14 @@ export default function App() {
             path="/reuniones/:id"
             element={session && <MeetingPage session={session} notify={notify} />}
           />
+          <Route
+            path="/workspaces"
+            element={session && <WorkspacesPage session={session} notify={notify} />}
+          />
           <Route path="/temas" element={<ThemesPage />} />
           <Route path="/notificaciones" element={<NotificationsPage notify={notify} />} />
-          <Route path="/programadas" element={<SchedulePage notify={notify} />} />
         </Route>
 
-        {/* A pantalla completa, fuera del menú de la aplicación. */}
         <Route
           path="/llamadas/:id"
           element={
@@ -113,13 +115,20 @@ export default function App() {
             )
           }
         />
-        {/* Pública: los invitados entran sin cuenta. */}
         <Route
           path="/l/:codigo"
           element={
-            <Suspense fallback={loading}>
-              <GuestPage notify={notify} />
-            </Suspense>
+            TEST_SERVER ? (
+              <Suspense fallback={loading}>
+                <GuestPage notify={notify} />
+              </Suspense>
+            ) : session ? (
+              <Suspense fallback={loading}>
+                <CallLinkPage />
+              </Suspense>
+            ) : (
+              <RedirectToLogin remember={!signedOut} />
+            )
           }
         />
 

@@ -1,0 +1,74 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { FolderIcon, LockIcon, PlusIcon } from '../ui/Icons';
+import { moreDisplay } from '../../lib/meetings/preview';
+
+interface WorkspacePanelProps {
+  id: string;
+  title: string;
+  href: string;
+  icon?: 'folder' | 'lock';
+  badge?: ReactNode;
+  status?: ReactNode;
+  children: ReactNode;
+}
+
+export function WorkspacePanel({
+  id,
+  title,
+  href,
+  icon = 'folder',
+  badge,
+  status,
+  children,
+}: WorkspacePanelProps) {
+  const Icon = icon === 'lock' ? LockIcon : FolderIcon;
+  return (
+    <section
+      aria-labelledby={id}
+      className="mt-8 first:mt-0"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <span className="shrink-0 text-primary">
+          <Icon size={18} />
+        </span>
+        <h2 id={id} className="min-w-0 flex-1 truncate text-xl font-bold text-dark">
+          <Link to={href} className="hover:underline">
+            {title}
+          </Link>
+        </h2>
+        {status}
+        {badge !== undefined && (
+          <span className="shrink-0 rounded-full bg-light px-2.5 py-1 text-xs font-semibold text-dark">
+            {badge}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function PanelMoreLink({
+  href,
+  count,
+  children,
+}: {
+  href: string;
+  count: number;
+  children: ReactNode;
+}) {
+  const display = moreDisplay(count);
+  if (!display) return null;
+  return (
+    <Link
+      to={href}
+      className={`${display} mt-4 h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent px-3 text-sm font-semibold text-primary transition hover:border-primary hover:bg-light`}
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+        <PlusIcon size={18} />
+      </span>
+      <span className="truncate">{children}</span>
+    </Link>
+  );
+}

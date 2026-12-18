@@ -34,3 +34,6 @@ skills-lock.json
 
 # Backend contract notes: kept local
 docs/llamadas-api.md
+
+# Backend (database schema and migrations): kept local
+/supabase/

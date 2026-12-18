@@ -1,10 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import AuthLayout from '../components/AuthLayout';
-import Field from '../components/Field';
-import GoogleSection from '../components/GoogleSection';
-import SubmitButton from '../components/SubmitButton';
-import AvatarPicker from '../components/AvatarPicker';
+import AuthLayout from '../components/layout/AuthLayout';
+import Field from '../components/ui/Field';
+import GoogleSection from '../components/profile/GoogleSection';
+import SubmitButton from '../components/ui/SubmitButton';
+import AvatarPicker from '../components/profile/AvatarPicker';
 import {
   BackIcon,
   LockIcon,
@@ -12,11 +12,11 @@ import {
   MailIcon,
   UserIcon,
   UserPlusIcon,
-} from '../components/Icons';
-import { redirectUrl, supabase } from '../lib/supabase';
-import { authErrorMessage } from '../lib/authErrors';
-import { validateEmail, validatePassword } from '../lib/validators';
-import { savePendingAvatar, uploadAvatar, validateUsername } from '../lib/profile';
+} from '../components/ui/Icons';
+import { redirectUrl, supabase } from '../lib/shared/supabase';
+import { authErrorMessage } from '../lib/account/authErrors';
+import { validateEmail, validatePassword } from '../lib/account/validators';
+import { savePendingAvatar, uploadAvatar, validateUsername } from '../lib/account/profile';
 
 interface RegisterPageProps {
   notify: (text: string) => void;
