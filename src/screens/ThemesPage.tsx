@@ -3,19 +3,20 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import {
   ChevronRightIcon,
   TagIcon,
-} from '../components/Icons';
-import Modal from '../components/Modal';
-import Spinner from '../components/Spinner';
-import { PanelMoreLink, WorkspacePanel } from '../components/WorkspacePanel';
-import { previewDisplay } from '../lib/preview';
+} from '../components/ui/Icons';
+import Modal from '../components/ui/Modal';
+import Spinner from '../components/ui/Spinner';
+import { PanelMoreLink, WorkspacePanel } from '../components/workspaces/WorkspacePanel';
+import { previewDisplay } from '../lib/meetings/preview';
 import {
   fetchStoredThemes,
   type RecurringTheme,
   type RecurringThemeMeeting,
-} from '../lib/backend';
-import { formatDate } from '../lib/format';
-import { fetchWorkspaceMeetingCounts, ROLE_LABEL, type Workspace } from '../lib/workspaces';
-import { useWorkspaces } from '../lib/workspacesContext';
+} from '../lib/shared/backend';
+import { formatDate } from '../lib/shared/format';
+import { fetchWorkspaceMeetingCounts, ROLE_LABEL, type Workspace } from '../lib/workspaces/workspaces';
+import { useWorkspaces } from '../lib/workspaces/workspacesContext';
+import Select from '../components/ui/Select';
 
 const MIN_MEETINGS = 2;
 
@@ -74,7 +75,6 @@ function ThemeCard({ theme, className = 'flex' }: { theme: RecurringTheme; class
         </ul>
       )}
 
-      {/* The wrapper pins the button to the bottom of cards of different heights. */}
       <div className="mt-auto pt-4">
         <button
           type="button"
@@ -319,21 +319,17 @@ export default function ThemesPage() {
         </div>
 
         {workspaces.length > 1 && (
-          <select
+          <Select
             aria-label="Espacio de trabajo"
             value={selected?.id ?? ''}
-            onChange={(e) =>
-              setSearchParams(e.target.value ? { ws: e.target.value } : {}, { replace: true })
-            }
-            className="mt-5 h-11 w-full rounded-lg border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary sm:w-72"
-          >
-            <option value="">Todos los espacios</option>
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name}
-              </option>
-            ))}
-          </select>
+            onChange={(id) => setSearchParams(id ? { ws: id } : {}, { replace: true })}
+            options={[
+              { value: '', label: 'Todos los espacios' },
+              ...workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
+            ]}
+            wrapperClass="mt-5 w-full sm:w-72"
+            className="h-11 rounded-lg border border-accent bg-background px-3 text-sm text-dark outline-hidden focus:border-2 focus:border-primary"
+          />
         )}
 
         {(!loaded || (workspaces.length > 0 && !countsReady)) && (

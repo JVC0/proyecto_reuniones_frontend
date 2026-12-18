@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import './index.css';
 import App from './App';
-import { applyTheme, getStoredTheme } from './lib/theme';
+import { applyTheme, getStoredTheme } from './lib/shared/theme';
 
 applyTheme(getStoredTheme());
 

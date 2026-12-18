@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
-import DevicePreview from '../components/call/DevicePreview';
-import Spinner from '../components/Spinner';
+import CallRoom, { type DeviceChoices } from '../components/calls/CallRoom';
+import DevicePreview from '../components/calls/DevicePreview';
+import Spinner from '../components/ui/Spinner';
 import {
   endTestCall,
   fetchEntryStatus,
@@ -13,9 +13,9 @@ import {
   TEST_SERVER,
   type EntryStatus,
   type GuestCallInfo,
-} from '../lib/calls';
-import { fetchProfile } from '../lib/profile';
-import { supabase } from '../lib/supabase';
+} from '../lib/calls/calls';
+import { fetchProfile } from '../lib/account/profile';
+import { supabase } from '../lib/shared/supabase';
 
 interface StoredRequest {
   id: string;
@@ -31,7 +31,6 @@ type Phase =
 
 const POLL_MS = 3000;
 
-// La solicitud se guarda para que recargar la página no obligue a pedir entrar otra vez.
 const storageKey = (code: string) => `guest-call:${code}`;
 
 function readStored(code: string): StoredRequest | null {
@@ -49,8 +48,6 @@ function store(code: string, request: StoredRequest | null) {
   } catch {}
 }
 
-// Solo en modo de prueba: el anfitrión entra por la misma página que los
-// invitados, así que hay que reconocerlo por su correo.
 async function isTestHost(code: string): Promise<boolean> {
   if (!TEST_SERVER) return false;
   const [calls, { data }] = await Promise.all([fetchTestCalls(), supabase.auth.getSession()]);
@@ -82,7 +79,6 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
 
   useEffect(() => {
     let active = true;
-    // Se esperan los dos para no enseñar al anfitrión la pantalla de invitado.
     Promise.all([fetchGuestCall(codigo), isTestHost(codigo)]).then(
       ([call, host]) => {
         if (!active) return;
@@ -96,7 +92,6 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
     };
   }, [codigo, attempt]);
 
-  // Con sesión iniciada se propone el nombre de usuario; se puede cambiar.
   useEffect(() => {
     let active = true;
     supabase.auth
@@ -116,7 +111,6 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
     };
   }, []);
 
-  // Sin servidor de llamadas nadie cierra la sala: se mira si el anfitrión terminó.
   const inTestRoom = !!TEST_SERVER && phase.step === 'joined';
   useEffect(() => {
     if (!inTestRoom) return;
@@ -135,7 +129,6 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
       active = false;
       clearInterval(timer);
     };
-    // forget solo usa setters estables y el código de la URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inTestRoom, codigo]);
 
@@ -178,7 +171,6 @@ export default function GuestPage({ notify }: { notify: (text: string) => void }
       active = false;
       clearTimeout(timer);
     };
-    // apply solo usa setters estables y el código de la URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, request, codigo]);
 

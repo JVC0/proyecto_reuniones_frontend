@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import CallLobby from '../components/call/CallLobby';
-import CallRoom, { type DeviceChoices } from '../components/call/CallRoom';
-import Spinner from '../components/Spinner';
+import CallLobby from '../components/calls/CallLobby';
+import CallRoom, { type DeviceChoices } from '../components/calls/CallRoom';
+import Spinner from '../components/ui/Spinner';
 import {
   endCall,
   fetchCallAccess,
@@ -10,9 +10,9 @@ import {
   openCallNow,
   type CallAccess,
   type CallLobbyInfo,
-} from '../lib/calls';
-import { fetchProfile } from '../lib/profile';
-import { supabase } from '../lib/supabase';
+} from '../lib/calls/calls';
+import { fetchProfile } from '../lib/account/profile';
+import { supabase } from '../lib/shared/supabase';
 
 export default function CallPage({ notify }: { notify: (text: string) => void }) {
   const meetingId = Number(useParams().id);

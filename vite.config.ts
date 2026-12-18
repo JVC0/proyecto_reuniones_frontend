@@ -4,10 +4,6 @@ import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-/**
- * Modo de prueba de LiveKit: llamadas abiertas, en memoria, para que los avisos y
- * la lista de "en curso" funcionen sin backend. Solo existe en `vite dev`.
- */
 function testCalls(): Plugin {
   const calls = new Map<string, { code: string; expires_at?: number }>()
   return {
@@ -43,10 +39,6 @@ function testCalls(): Plugin {
   }
 }
 
-/**
- * Tokens para un LiveKit local arrancado con `--dev`, cuyas claves son públicas
- * (devkey / secret). Solo en `vite dev` y si no se indica otro servidor en API_URL.
- */
 function devTokens(): Plugin {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
   return {
@@ -79,16 +71,12 @@ function devTokens(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // Servidor de tokens de la prueba de LiveKit. Va por el proxy porque no permite CORS.
   const { API_URL } = loadEnv(mode, process.cwd(), '');
   return {
     server: {
       host: true,
-      // ngrok da https, que la cámara y el micrófono exigen fuera de localhost.
       allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io'],
       proxy: {
-        // Otro equipo de la red no llega al 127.0.0.1 de este: el navegador pide
-        // /backend a esta misma dirección y vite se lo pasa al backend.
         '/backend': {
           target: 'http://127.0.0.1:8000',
           rewrite: (path) => path.replace(/^\/backend/, ''),

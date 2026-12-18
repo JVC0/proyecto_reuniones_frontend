@@ -9,18 +9,18 @@ import {
   LockIcon,
   ShareIcon,
   SparkleIcon,
-} from '../components/Icons';
-import Modal from '../components/Modal';
-import ShareMeetingDialog from '../components/ShareMeetingDialog';
-import Spinner from '../components/Spinner';
-import EditableText from '../components/EditableText';
-import TagEditor from '../components/TagEditor';
-import MeetingDetail from '../components/MeetingDetail';
-import MeetingChat from '../components/MeetingChat';
-import SegmentedControl from '../components/SegmentedControl';
-import PanelHeader from '../components/PanelHeader';
-import { formatDate } from '../lib/format';
-import { processMeeting } from '../lib/backend';
+} from '../components/ui/Icons';
+import Modal from '../components/ui/Modal';
+import ShareMeetingDialog from '../components/meetings/ShareMeetingDialog';
+import Spinner from '../components/ui/Spinner';
+import EditableText from '../components/ui/EditableText';
+import TagEditor from '../components/meetings/TagEditor';
+import MeetingDetail from '../components/meetings/MeetingDetail';
+import MeetingChat from '../components/meetings/MeetingChat';
+import SegmentedControl from '../components/ui/SegmentedControl';
+import PanelHeader from '../components/layout/PanelHeader';
+import { formatDate } from '../lib/shared/format';
+import { processMeeting } from '../lib/shared/backend';
 import {
   canEdit,
   fetchMeeting,
@@ -28,9 +28,9 @@ import {
   updateMeeting,
   type Meeting,
   type MeetingPatch,
-} from '../lib/meetings';
-import { ROLE_LABEL } from '../lib/workspaces';
-import { useWorkspaces } from '../lib/workspacesContext';
+} from '../lib/meetings/meetings';
+import { ROLE_LABEL } from '../lib/workspaces/workspaces';
+import { useWorkspaces } from '../lib/workspaces/workspacesContext';
 
 interface MeetingPageProps {
   session: Session;
@@ -84,7 +84,6 @@ export default function MeetingPage({ session, notify }: MeetingPageProps) {
     await processMeeting(meetingId);
     const updated = await fetchMeeting(meetingId, userId);
     if (!updated) return;
-    // It takes minutes: another meeting may be on screen by now.
     setState((current) =>
       current.status === 'ready' && current.meeting.id === updated.id
         ? { status: 'ready', meeting: updated }
@@ -294,7 +293,6 @@ interface PanelProps {
   icon: ReactNode;
   title: string;
   subtitle: string;
-  /** A video needs the height the header would take. */
   hideHeader?: boolean;
   children: ReactNode;
 }

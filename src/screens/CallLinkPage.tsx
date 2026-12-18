@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import Spinner from '../components/Spinner';
-import { supabase } from '../lib/supabase';
+import Spinner from '../components/ui/Spinner';
+import { supabase } from '../lib/shared/supabase';
 
-/**
- * Enlace de invitación (/l/:codigo) con el backend real: el código se traduce a la
- * reunión y se entra por /llamadas/:id. Entrar sin cuenta aún no está disponible.
- */
 export default function CallLinkPage() {
   const { codigo = '' } = useParams();
   const [meetingId, setMeetingId] = useState<number | null>(null);
