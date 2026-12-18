@@ -77,8 +77,15 @@ export function useRecording({ meetingId, inCall, autoRecord, notify }: Recordin
 
   // Empieza con la primera persona que entra; si ya hubo grabación, no se repite.
   async function onConnected() {
-    const current = await sync();
-    if (!autoRecord || (current?.status !== 'idle' && current?.status !== 'failed')) return;
+    let current;
+    try {
+      current = await fetchRecording(meetingId);
+    } catch (err) {
+      if (autoRecord) notify(`No se pudo empezar a grabar: ${errorText(err)}`);
+      return;
+    }
+    update(current.status);
+    if (!autoRecord || (current.status !== 'idle' && current.status !== 'failed')) return;
     if (await hasAudio(meetingId)) return;
     working.current = true;
     update('starting');
